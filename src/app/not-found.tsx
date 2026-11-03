@@ -14,10 +14,10 @@ export default function NotFound() {
       style={{ background: 'linear-gradient(135deg, #1a2e19 0%, #2d4a2b 40%, #3C503A 100%)' }}
     >
       <div className="max-w-xl w-full text-center">
-        <p className="text-[10rem] leading-none font-normal text-white/15 select-none" style={{ fontFamily: "'DM Serif Display', serif" }}>
+        <p className="text-[10rem] leading-none font-normal text-white/15 select-none font-serif">
           404
         </p>
-        <h1 className="mt-4 text-3xl md:text-4xl text-white font-normal" style={{ fontFamily: "'DM Serif Display', serif" }}>
+        <h1 className="mt-4 text-3xl md:text-4xl text-white font-normal font-serif">
           Se nos escapó el <em style={{ color: '#a8c5a5' }}>mate</em>
         </h1>
         <p className="mt-4 text-white/60 text-base leading-relaxed">

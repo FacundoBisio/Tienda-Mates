@@ -33,51 +33,82 @@ const IconShield = () => (
 );
 
 const messages = [
-  { Icon: IconTruck,  text: 'Envíos gratis a partir de $100.000 · Embalaje seguro garantizado' },
+  { Icon: IconTruck,  text: 'Envíos gratis a partir de $150.000 · Embalaje seguro garantizado' },
   { Icon: IconCraft,  text: 'Piezas únicas hechas a mano · Calidad artesanal en cada detalle' },
   { Icon: IconChat,   text: 'Atención personalizada por WhatsApp · Respondemos al instante' },
   { Icon: IconShield, text: 'Compra 100% segura · Coordinamos pago y entrega por WhatsApp' },
 ];
 
 export default function AnnouncementBar() {
-  const [current, setCurrent] = useState(0);
-  const [visible, setVisible] = useState(true);
+  const [current, setCurrent]   = useState(0);
+  const [visible, setVisible]   = useState(true);
+  const [paused, setPaused]     = useState(false);
+  // Rota sola sólo si la pestaña está visible y no hay reduced-motion (WCAG 2.2.2)
+  const [autoplay, setAutoplay] = useState(false);
 
   useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => setAutoplay(!mq.matches && document.visibilityState === 'visible');
+    update();
+    mq.addEventListener('change', update);
+    document.addEventListener('visibilitychange', update);
+    return () => {
+      mq.removeEventListener('change', update);
+      document.removeEventListener('visibilitychange', update);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!autoplay || paused) return;
+    let swap: ReturnType<typeof setTimeout> | undefined;
     const interval = setInterval(() => {
       setVisible(false);
-      setTimeout(() => {
+      swap = setTimeout(() => {
         setCurrent(prev => (prev + 1) % messages.length);
         setVisible(true);
-      }, 350);
+      }, 260);
     }, 3800);
-    return () => clearInterval(interval);
-  }, []);
+    return () => { clearInterval(interval); clearTimeout(swap); setVisible(true); };
+  }, [autoplay, paused]);
 
   const { Icon, text } = messages[current];
 
   return (
     <div
-      className="relative w-full bg-[#ECEAE5] text-[#3C503A] text-center py-2 px-4 flex items-center justify-center gap-2 overflow-hidden border-b border-[#DDD9D2]"
-      style={{ minHeight: '36px' }}
+      role="region"
+      aria-label="Novedades"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setPaused(false); }}
+      className="relative w-full min-h-[36px] bg-[#ECEAE5] text-[#3C503A] text-center py-2 px-4 sm:px-28 flex items-center justify-center gap-2 overflow-hidden border-b border-[#DDD9D2]"
     >
       <span
-        className="text-[11.5px] tracking-[0.1em] font-medium flex items-center gap-2 transition-all duration-300"
-        style={{ opacity: visible ? 1 : 0, transform: visible ? 'translateY(0)' : 'translateY(-5px)' }}
+        aria-live="off"
+        className={`min-w-0 max-w-full text-[11.5px] tracking-[0.04em] sm:tracking-[0.1em] font-medium flex items-center gap-2 transition-[transform,opacity] motion-reduce:translate-y-0 ${
+          visible
+            ? 'opacity-100 translate-y-0 duration-[var(--dur-ui)] ease-[var(--ease-out)]'
+            : 'opacity-0 -translate-y-[5px] duration-[200ms] ease-[var(--ease-in)]'
+        } motion-reduce:duration-[120ms]`}
       >
         <Icon />
-        <span>{text}</span>
+        <span className="min-w-0 whitespace-nowrap overflow-hidden text-ellipsis">{text}</span>
       </span>
 
-      <div className="absolute right-4 hidden sm:flex items-center gap-1">
+      <div className="absolute right-3 hidden sm:flex items-center">
         {messages.map((_, i) => (
           <button
             key={i}
             onClick={() => { setCurrent(i); setVisible(true); }}
-            className="w-1.5 h-1.5 rounded-full transition-all duration-300"
-            style={{ background: i === current ? '#4C674A' : '#C5BFB3' }}
+            className="group w-6 h-6 flex items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#4C674A]"
             aria-label={`Mensaje ${i + 1}`}
-          />
+            aria-current={i === current ? 'true' : undefined}
+          >
+            <span
+              aria-hidden="true"
+              className={`w-1.5 h-1.5 rounded-full transition-colors duration-[var(--dur-ui)] ${i === current ? 'bg-[#4C674A]' : 'bg-[#C5BFB3] group-hover:bg-[#8F8A80]'}`}
+            />
+          </button>
         ))}
       </div>
     </div>

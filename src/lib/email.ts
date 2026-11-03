@@ -1,7 +1,7 @@
 // src/lib/email.ts — envío de emails transaccionales vía Resend
 // Requiere: RESEND_API_KEY, ORDER_NOTIFY_FROM (ej. "FFMATES <no-reply@ffmates.com>"), ORDER_NOTIFY_TO
 
-type OrderItem = { name: string; quantity: number; price: string };
+type OrderItem = { name: string; quantity: number; price: number };
 
 interface OrderPayload {
   id: string;
@@ -25,7 +25,7 @@ export async function sendOrderEmail({ id, items, total }: OrderPayload): Promis
         `<tr>
            <td style="padding:8px;border-bottom:1px solid #eee">${escape(it.name)}</td>
            <td style="padding:8px;border-bottom:1px solid #eee;text-align:center">${it.quantity}</td>
-           <td style="padding:8px;border-bottom:1px solid #eee;text-align:right">${escape(it.price)}</td>
+           <td style="padding:8px;border-bottom:1px solid #eee;text-align:right">$${it.price.toLocaleString('es-AR')}</td>
          </tr>`
     )
     .join('');

@@ -1,32 +1,39 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { signToken, COOKIE_NAME } from '@/lib/auth';
+import { clientIp, limit } from '@/lib/rateLimit';
+import { readJson, route } from '@/lib/validate';
 
-const WINDOW_MS = 15 * 60 * 1000;
-const MAX_ATTEMPTS = 5;
-const attempts = new Map<string, { count: number; firstAttempt: number }>();
+export const runtime = 'nodejs';
 
-export async function POST(req: NextRequest) {
-  const ip = req.headers.get('x-forwarded-for') ?? 'unknown';
-  const now = Date.now();
-  const entry = attempts.get(ip);
+const sha256 = (s: string) => createHash('sha256').update(s).digest();
 
-  if (entry && now - entry.firstAttempt < WINDOW_MS && entry.count >= MAX_ATTEMPTS) {
-    return NextResponse.json({ error: 'Demasiados intentos. Intentá en 15 minutos.' }, { status: 429 });
+export const POST = route(async (req: NextRequest) => {
+  const expected = process.env.ADMIN_PASSWORD;
+  if (!expected || !process.env.ADMIN_SECRET) {
+    console.error('[login] faltan ADMIN_PASSWORD o ADMIN_SECRET');
+    return NextResponse.json({ error: 'Login no configurado' }, { status: 500 });
   }
 
-  const { password } = await req.json();
+  // Cuenta todos los intentos (también los buenos): más simple y no depende de resetear el contador
+  const rl = await limit(clientIp(req.headers), 'login');
+  if (!rl.ok) {
+    const mins = Math.ceil((rl.retryAfter ?? 900) / 60);
+    return NextResponse.json(
+      { error: `Demasiados intentos. Probá de nuevo en ${mins} min.` },
+      { status: 429, headers: { 'Retry-After': String(rl.retryAfter ?? 900) } }
+    );
+  }
 
-  if (password !== process.env.ADMIN_PASSWORD) {
-    if (!entry || now - entry.firstAttempt >= WINDOW_MS) {
-      attempts.set(ip, { count: 1, firstAttempt: now });
-    } else {
-      entry.count += 1;
-      attempts.set(ip, entry);
-    }
+  const { password } = await readJson(req);
+  if (typeof password !== 'string' || password.length > 500) {
+    return NextResponse.json({ error: 'Contraseña inválida' }, { status: 400 });
+  }
+
+  // Hash a largo fijo para que timingSafeEqual no filtre el largo de la contraseña
+  if (!timingSafeEqual(sha256(password), sha256(expected))) {
     return NextResponse.json({ error: 'Contraseña incorrecta' }, { status: 401 });
   }
-
-  attempts.delete(ip);
 
   const token = await signToken();
   const res = NextResponse.json({ ok: true });
@@ -38,4 +45,4 @@ export async function POST(req: NextRequest) {
     secure: process.env.NODE_ENV === 'production',
   });
   return res;
-}
+});

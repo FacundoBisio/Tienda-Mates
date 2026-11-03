@@ -1,6 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { writeFile, mkdir } from 'fs/promises';
 import path from 'path';
+import { put } from '@vercel/blob';
+import { TOP_KEYS } from '@/lib/validate';
+
+export const runtime = 'nodejs';
+
+// Vercel corta el body de una función en 4.5 MB: 4 MB deja margen para el resto del form
+const MAX_BYTES = 4 * 1024 * 1024;
+
+// Tipo real según los primeros bytes; el `type` del navegador lo controla el cliente
+function sniff(b: Buffer): { ext: string; mime: string } | null {
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return { ext: 'jpg', mime: 'image/jpeg' };
+  if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return { ext: 'png', mime: 'image/png' };
+  if (b.toString('ascii', 0, 4) === 'RIFF' && b.toString('ascii', 8, 12) === 'WEBP') return { ext: 'webp', mime: 'image/webp' };
+  if (b.toString('ascii', 0, 4) === 'GIF8') return { ext: 'gif', mime: 'image/gif' };
+  return null;
+}
 
 export async function POST(req: NextRequest) {
   const formData = await req.formData();
@@ -11,15 +27,16 @@ export async function POST(req: NextRequest) {
   const subKey = formData.get('subKey') as string | null;
   const productName = formData.get('productName') as string | null;
 
-  const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
-  if (!allowedTypes.includes(file.type)) {
-    return NextResponse.json({ error: 'Tipo de archivo no permitido' }, { status: 400 });
+  if (file.size > MAX_BYTES) {
+    return NextResponse.json({ error: 'La imagen supera 4 MB. Achicala o pasala a WebP/JPG.' }, { status: 413 });
   }
-  if (file.size > 5 * 1024 * 1024) {
-    return NextResponse.json({ error: 'El archivo supera 5MB' }, { status: 400 });
+  const buffer = Buffer.from(await file.arrayBuffer());
+  const kind = sniff(buffer);
+  if (!kind) {
+    return NextResponse.json({ error: 'Formato no permitido: subí JPG, PNG, WebP o GIF' }, { status: 400 });
   }
-
-  const ext = file.name.split('.').pop() ?? 'jpg';
+  // Extensión según el tipo real, no el nombre (evita subir .html/.svg disfrazados)
+  const { ext } = kind;
   
   // Extraemos el nombre original sin la extensión
   const originalName = file.name.split('.').slice(0, -1).join('.') || 'imagen';
@@ -37,17 +54,31 @@ export async function POST(req: NextRequest) {
 
   const filename = `${baseName}.${ext}`;
 
+  // topKey/subKey arman la ruta en disco: sólo valores conocidos o slugs, nunca '..'
+  if (topKey && !(TOP_KEYS as readonly string[]).includes(topKey)) {
+    return NextResponse.json({ error: 'Categoría inválida' }, { status: 400 });
+  }
   let subFolder = '';
   if (topKey) {
     subFolder = topKey.toLowerCase();
-    if (topKey === 'MATES' && subKey) {
-      subFolder = `${subFolder}/${subKey.toLowerCase().replace(/\s+/g, '-')}`;
+    const subSlug = subKey?.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+    if (topKey === 'MATES' && subSlug) {
+      subFolder = `${subFolder}/${subSlug}`;
     }
+  }
+
+  // En Vercel el disco es efímero: con token va a Blob; sin token (dev local) se escribe en public/
+  if (process.env.BLOB_READ_WRITE_TOKEN) {
+    const blob = await put(`products/${subFolder || 'otros'}/${filename}`, buffer, {
+      access: 'public',
+      addRandomSuffix: true,
+      contentType: kind.mime,
+    });
+    return NextResponse.json({ path: blob.url }, { status: 201 });
   }
 
   const uploadDir = path.join(process.cwd(), 'public', 'images', ...subFolder.split('/'));
   await mkdir(uploadDir, { recursive: true });
-  const buffer = Buffer.from(await file.arrayBuffer());
   await writeFile(path.join(uploadDir, filename), buffer);
 
   const finalPath = subFolder ? `/images/${subFolder}/${filename}` : `/images/${filename}`;

@@ -1,11 +1,9 @@
 'use client';
 
 // src/components/CategoryPage.tsx
-import React, { useState, useContext, useEffect, useMemo, useCallback } from 'react';
-import { useParams } from 'next/navigation';
+import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import ProductCard from './ProductCard';
-import { CartContext } from '@/context/Cart';
 import { CategoryIcon } from './Icons';
 import type { Product } from '@/types';
 
@@ -26,82 +24,36 @@ const otherCategoriesFor = Object.fromEntries(
   ])
 );
 
-const CategoryPage = () => {
-  const params = useParams();
-  const cat = params?.cat as string;
-  const cartCtx = useContext(CartContext);
-  const allProducts = cartCtx?.allProducts ?? {};
+type CatProduct = Product & { _subKey?: string };
+
+const CategoryPage = ({ cat, products: all }: { cat: string; products: CatProduct[] }) => {
   const [selectedSub, setSelectedSub] = useState<string | null>(null);
   const [sortBy, setSortBy] = useState('price-asc');
   const [minPrice, setMinPrice] = useState<number | ''>('');
   const [maxPrice, setMaxPrice] = useState<number | ''>('');
 
-  const meta = categoryMeta[cat?.toLowerCase()];
+  const meta = categoryMeta[cat];
 
   useEffect(() => {
     setSelectedSub(null);
   }, [cat]);
 
-  const rawData = meta ? (allProducts as Record<string, unknown>)[meta.key] : undefined;
-  const hasSubs = meta?.key === 'MATES' && typeof rawData === 'object' && !Array.isArray(rawData);
+  const hasSubs = meta?.key === 'MATES';
   const subs = useMemo(
-    () => (hasSubs ? Object.keys(rawData as Record<string, unknown>) : []),
-    [hasSubs, rawData]
+    () => (hasSubs ? Array.from(new Set(all.map(p => p._subKey || 'Otros'))) : []),
+    [hasSubs, all]
   );
 
-  // Build a lookup map for stock-updated products (from cart context)
-  const stockMap = useMemo(() => {
-    if (!meta) return new Map<string, Product>();
-    const data = (allProducts as Record<string, unknown>)[meta.key];
-    if (!data) return new Map<string, Product>();
-    const map = new Map<string, Product>();
-    const addItems = (items: unknown) => {
-      if (Array.isArray(items)) {
-        for (const p of items) map.set(p.id, p);
-      } else if (typeof items === 'object' && items !== null) {
-        for (const val of Object.values(items as Record<string, unknown>)) addItems(val);
-      }
-    };
-    addItems(data);
-    return map;
-  }, [allProducts, meta]);
-
-  const getUpdated = useCallback(
-    (product: Product): Product => stockMap.get(product.id) || product,
-    [stockMap]
-  );
-
-  // Memoize the full filtered + sorted product list
+  // Filtrado + orden en el cliente
   const products = useMemo(() => {
-    if (!meta) return [];
-    let list: Product[] = hasSubs
-      ? (!selectedSub
-        ? Object.values(rawData as Record<string, Product[]>).flat()
-        : (rawData as Record<string, Product[]>)[selectedSub] || [])
-      : (Array.isArray(rawData) ? rawData as Product[] : []);
-
-    // Dedup
-    const seen = new Set<string>();
-    list = list.filter(p => {
-      if (seen.has(p.id)) return false;
-      seen.add(p.id);
-      return true;
-    });
-
-    // Price Filter
-    if (minPrice !== '') {
-      list = list.filter(p => parseFloat(p.price) >= Number(minPrice));
-    }
-    if (maxPrice !== '') {
-      list = list.filter(p => parseFloat(p.price) <= Number(maxPrice));
-    }
-
-    // Sort
+    let list = selectedSub ? all.filter(p => (p._subKey || 'Otros') === selectedSub) : all;
+    if (minPrice !== '') list = list.filter(p => p.price >= minPrice);
+    if (maxPrice !== '') list = list.filter(p => p.price <= maxPrice);
     const sorted = [...list];
-    if (sortBy === 'price-asc') sorted.sort((a, b) => parseFloat(a.price) - parseFloat(b.price));
-    if (sortBy === 'price-desc') sorted.sort((a, b) => parseFloat(b.price) - parseFloat(a.price));
+    if (sortBy === 'price-asc') sorted.sort((a, b) => a.price - b.price);
+    if (sortBy === 'price-desc') sorted.sort((a, b) => b.price - a.price);
     return sorted;
-  }, [meta, hasSubs, rawData, selectedSub, sortBy, minPrice, maxPrice]);
+  }, [all, selectedSub, sortBy, minPrice, maxPrice]);
 
   if (!meta) return null;
 
@@ -109,20 +61,20 @@ const CategoryPage = () => {
     <div className="min-h-screen bg-[#FAFAF8] pt-28">
       <div className="bg-white border-b border-[#F0EDE8]">
         <div className="max-w-7xl mx-auto px-6 md:px-12 py-14">
-          <nav className="text-xs text-[#888] flex items-center gap-2 mb-8">
+          <nav aria-label="Ruta de navegación" className="text-xs text-[#6B6A62] flex items-center gap-2 mb-8">
             <Link href="/" className="hover:text-[#1C1C1C] transition-colors">Inicio</Link>
-            <span>›</span>
+            <span aria-hidden="true">›</span>
             <span className="text-[#1C1C1C] font-medium">{meta.label}</span>
           </nav>
           <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6">
             <div>
               <CategoryIcon slug={cat} className="w-8 h-8 text-[#4C674A] mb-2" />
-              <h1 className="text-4xl md:text-5xl font-normal text-[#1C1C1C] leading-tight" style={{ fontFamily: "'DM Serif Display', serif" }}>
+              <h1 className="w-fit text-4xl md:text-5xl font-normal text-[#1C1C1C] leading-tight font-serif [view-transition-name:category-title]">
                 {meta.label}
               </h1>
               <p className="mt-3 text-[#666] max-w-xl">{meta.desc}</p>
             </div>
-            <p className="text-sm text-[#999] whitespace-nowrap">
+            <p className="text-sm text-[#6B6A62] whitespace-nowrap">
               {products.length} {products.length === 1 ? 'producto' : 'productos'}
             </p>
           </div>
@@ -136,7 +88,8 @@ const CategoryPage = () => {
               <div className="flex flex-wrap gap-2">
                 <button
                   onClick={() => setSelectedSub(null)}
-                  className={`px-4 py-1.5 rounded-full text-xs font-medium tracking-wide transition-all ${
+                  aria-pressed={!selectedSub}
+                  className={`inline-flex items-center h-10 sm:h-auto px-4 sm:py-1.5 rounded-full text-xs font-medium tracking-wide transition-colors ${
                     !selectedSub ? 'bg-[#1C1C1C] text-white' : 'bg-white border border-[#E8E3DC] text-[#555] hover:border-[#4C674A]'
                   }`}
                 >
@@ -146,7 +99,8 @@ const CategoryPage = () => {
                   <button
                     key={sub}
                     onClick={() => setSelectedSub(sub)}
-                    className={`px-4 py-1.5 rounded-full text-xs font-medium tracking-wide transition-all ${
+                    aria-pressed={selectedSub === sub}
+                    className={`inline-flex items-center h-10 sm:h-auto px-4 sm:py-1.5 rounded-full text-xs font-medium tracking-wide transition-colors ${
                       selectedSub === sub ? 'bg-[#4C674A] text-white' : 'bg-white border border-[#E8E3DC] text-[#555] hover:border-[#4C674A]'
                     }`}
                   >
@@ -158,29 +112,37 @@ const CategoryPage = () => {
             
             {/* Price Filter */}
             <div className="flex items-center gap-2">
-              <span className="text-sm text-[#888] font-medium hidden sm:block">Precio:</span>
+              <span className="text-sm text-[#6B6A62] font-medium hidden sm:block" aria-hidden="true">Precio:</span>
+              <label htmlFor="precio-min" className="sr-only">Precio mínimo</label>
               <input 
+                id="precio-min"
                 type="number" 
+                inputMode="numeric"
                 placeholder="Mín ($)" 
                 value={minPrice} 
                 onChange={e => setMinPrice(e.target.value ? Number(e.target.value) : '')} 
-                className="w-24 px-3 py-1.5 text-sm bg-white border border-[#E8E3DC] rounded-xl focus:outline-none focus:border-[#4C674A] placeholder:text-[#BBB]" 
+                className="w-24 px-3 py-1.5 text-base sm:text-sm bg-white border border-[#E8E3DC] rounded-xl focus:border-[#4C674A] placeholder:text-[#6B6A62]" 
               />
-              <span className="text-sm text-[#888]">-</span>
+              <span className="text-sm text-[#6B6A62]" aria-hidden="true">-</span>
+              <label htmlFor="precio-max" className="sr-only">Precio máximo</label>
               <input 
+                id="precio-max"
                 type="number" 
+                inputMode="numeric"
                 placeholder="Máx ($)" 
                 value={maxPrice} 
                 onChange={e => setMaxPrice(e.target.value ? Number(e.target.value) : '')} 
-                className="w-24 px-3 py-1.5 text-sm bg-white border border-[#E8E3DC] rounded-xl focus:outline-none focus:border-[#4C674A] placeholder:text-[#BBB]" 
+                className="w-24 px-3 py-1.5 text-base sm:text-sm bg-white border border-[#E8E3DC] rounded-xl focus:border-[#4C674A] placeholder:text-[#6B6A62]" 
               />
             </div>
           </div>
 
+          <label htmlFor="orden" className="sr-only">Ordenar por</label>
           <select
+            id="orden"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
-            className="w-full sm:w-auto px-4 py-2 bg-white border border-[#E8E3DC] rounded-xl text-sm text-[#555] focus:outline-none focus:border-[#4C674A] cursor-pointer"
+            className="w-full sm:w-auto px-4 py-2 bg-white border border-[#E8E3DC] rounded-xl text-base sm:text-sm text-[#555] focus:border-[#4C674A] cursor-pointer"
           >
             <option value="price-asc">Precio: menor a mayor</option>
             <option value="price-desc">Precio: mayor a menor</option>
@@ -188,28 +150,28 @@ const CategoryPage = () => {
         </div>
 
         {products.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6">
             {products.map((prod, idx) => (
-              <div key={prod.id} className="fade-up h-full" style={{ animationDelay: `${Math.min(idx * 0.05, 0.4)}s` }}>
-                <ProductCard product={{ ...getUpdated(prod), category: meta.key, catKey: selectedSub || meta.key }} />
+              <div key={prod.id} className="h-full">
+                <ProductCard product={{ ...prod, category: meta.key, catKey: selectedSub || meta.key }} priority={idx < 4} />
               </div>
             ))}
           </div>
         ) : (
-          <div className="text-center py-24 text-[#888]">
+          <div className="text-center py-24 text-[#6B6A62]">
             <p className="text-4xl mb-4">🧉</p>
             <p>No hay productos disponibles por el momento.</p>
           </div>
         )}
 
         <div className="mt-20 pt-12 border-t border-[#F0EDE8]">
-          <p className="text-xs tracking-widest uppercase text-[#888] mb-6 text-center">Explorar otras categorías</p>
+          <p className="text-xs tracking-widest uppercase text-[#6B6A62] mb-6 text-center">Explorar otras categorías</p>
           <div className="flex flex-wrap gap-3 justify-center">
-            {(otherCategoriesFor[cat?.toLowerCase()] || []).map(([slug, m]) => (
+            {(otherCategoriesFor[cat] || []).map(([slug, m]) => (
               <Link
                 key={slug}
                 href={`/categoria/${slug}`}
-                className="flex items-center gap-2 px-5 py-2.5 bg-white border border-[#E8E3DC] rounded-full text-sm text-[#555] hover:border-[#4C674A] hover:text-[#4C674A] transition-all"
+                className="flex items-center gap-2 px-5 py-2.5 bg-white border border-[#E8E3DC] rounded-full text-sm text-[#555] hover:border-[#4C674A] hover:text-[#4C674A] transition-colors"
               >
                 <span>{m.label}</span>
               </Link>

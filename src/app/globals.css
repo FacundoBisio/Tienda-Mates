@@ -6,6 +6,13 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);      /* expo out: entradas */
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);        /* salidas */
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-fast: 160ms; --dur-ui: 240ms; --dur-panel: 320ms; --dur-reveal: 600ms;
+}
+
 * {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -45,22 +52,121 @@ html {
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: #C5BFB3; border-radius: 4px; }
 
-/* ── Performance optimisations ───────────────────────────── */
-
-/* Hint the browser to skip layout/paint on off-screen sections */
-/* .Toastify is excluded because content-visibility:auto breaks position:fixed inside it */
-section:not(.Toastify) {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 600px;
+/* Imagen del hero: pantalla completa en mobile, mitad derecha en desktop */
+.hero-media {
+  position: absolute;
+  inset: 0;
+  opacity: 0.18;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.7) 25%, rgba(0,0,0,0.7) 75%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.7) 25%, rgba(0,0,0,0.7) 75%, transparent 100%);
+}
+@media (min-width: 768px) {
+  .hero-media {
+    left: 50%;
+    opacity: 0.25;
+    -webkit-mask-image: linear-gradient(to left, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.4) 60%, transparent 100%);
+    mask-image: linear-gradient(to left, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.4) 60%, transparent 100%);
+  }
 }
 
-/* GPU-accelerate card hover transitions */
-.group img {
-  will-change: transform;
+
+/* ── Admin ─────────────────────────────────────────────── */
+.admin-root { font-variant-numeric: tabular-nums; }
+.admin-root ::selection { background: #C9D6C7; color: #1B241A; }
+.admin-root :focus-visible { outline: 2px solid #4C674A; outline-offset: 2px; border-radius: 6px; }
+.admin-root .on-dark :focus-visible { outline-color: #C9D6C7; }
+
+.admin-dialog[open] { animation: admin-dialog-in 200ms cubic-bezier(0.16, 1, 0.3, 1); }
+.admin-dialog[open]::backdrop { animation: admin-fade 200ms ease-out; }
+.admin-dialog.ml-auto[open] { animation-name: admin-sheet-in; }
+@keyframes admin-dialog-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+@keyframes admin-sheet-in { from { transform: translateX(24px); opacity: 0; } }
+@keyframes admin-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .admin-dialog[open], .admin-dialog[open]::backdrop { animation: admin-fade 120ms ease-out; }
 }
 
-/* Reduce paint on fixed header */
-header {
-  will-change: background-color, box-shadow;
+/* ── Superficies del navegador (tienda; el admin pisa el foco con .admin-root) ── */
+::selection { background: #C9D6C7; color: #1B241A; }
+:where(input, textarea) { caret-color: #3C503A; }
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid #4C674A; outline-offset: 2px; }
+.on-dark :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline-color: #C9D6C7; }
+
+/* ── View Transitions (navigate() en src/lib/viewTransition.ts) ── */
+::view-transition-old(root) { animation: vt-out 180ms var(--ease-in) both; }
+::view-transition-new(root) { animation: vt-in 320ms var(--ease-out) both; }
+@keyframes vt-out { to { opacity: 0; transform: scale(0.99); } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(10px); } }
+
+/* Elementos compartidos: el grupo se mueve/escala; adentro, fundido cruzado sin deformar el texto */
+::view-transition-group(category-title),
+::view-transition-old(category-title),
+::view-transition-new(category-title) { animation-duration: 420ms; animation-timing-function: var(--ease-out); }
+::view-transition-group(admin-brand), ::view-transition-old(admin-brand), ::view-transition-new(admin-brand),
+::view-transition-group(admin-wordmark), ::view-transition-old(admin-wordmark), ::view-transition-new(admin-wordmark) {
+  animation-duration: 520ms; animation-timing-function: var(--ease-out);
+}
+::view-transition-old(category-title), ::view-transition-new(category-title),
+::view-transition-old(admin-wordmark), ::view-transition-new(admin-wordmark) { height: 100%; width: auto; }
+::view-transition-old(admin-brand), ::view-transition-new(admin-brand) { height: 100%; object-fit: cover; }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
 
+/* ── Reveals al scrollear: sólo debajo del pliegue; sin soporte el contenido ya está visible ── */
+@keyframes reveal { from { opacity: 0; transform: translateY(16px); } }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal { animation: reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 40%; }
+  }
+}
+
+/* ── ProductCard: elevación por pseudo-elemento (opacity), nunca box-shadow animado ── */
+.product-card { isolation: isolate; }
+.product-card::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  box-shadow: 0 20px 60px -10px rgba(76, 103, 74, 0.22);
+  opacity: 0; transition: opacity var(--dur-ui) var(--ease-out);
+}
+.product-card-img { transition: transform var(--dur-reveal) var(--ease-out); }
+@media (hover: hover) and (pointer: fine) {
+  .product-card:hover::after { opacity: 1; }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .product-card { transition: transform var(--dur-ui) var(--ease-out); }
+  .product-card:hover { transform: translateY(-2px); }
+  .product-card:hover .product-card-img { transform: scale(1.04); }
+}
+
+/* Check de "Agregado" */
+.check-in { animation: check-in var(--dur-ui) var(--ease-out) both; }
+@keyframes check-in { from { opacity: 0; transform: scale(0.6); } }
+
+/* ── Favorito: pop + anillo al marcar, asentado al desmarcar ── */
+.wish-on .wish-icon { animation: wish-pop 320ms var(--ease-out); }
+.wish-on .wish-icon::after {
+  content: ''; position: absolute; inset: -6px; border-radius: 9999px; border: 1.5px solid currentColor;
+  opacity: 0; pointer-events: none; animation: wish-ring 480ms var(--ease-out);
+}
+.wish-off .wish-icon { animation: wish-settle var(--dur-fast) var(--ease-out); }
+@keyframes wish-pop { 40% { transform: scale(1.25); } }
+@keyframes wish-ring { from { opacity: 0.6; transform: scale(0.5); } to { opacity: 0; transform: scale(1.3); } }
+@keyframes wish-settle { from { transform: scale(0.9); } }
+
+/* ── Accordion: la altura cambia de golpe; el contenido entra con opacity/transform ── */
+.accordion-panel:not([hidden]) > * { animation: accordion-in var(--dur-ui) var(--ease-out) both; }
+@keyframes accordion-in { from { opacity: 0; transform: translateY(-8px); } }
+
+/* ── Admin: entrada del Resumen al llegar desde el login ── */
+.admin-intro > :first-child, .admin-intro > .space-y-6 > * { animation: admin-rise 280ms var(--ease-out) both; }
+.admin-intro > .space-y-6 > :nth-child(1) { animation-delay: 40ms; }
+.admin-intro > .space-y-6 > :nth-child(2) { animation-delay: 80ms; }
+@keyframes admin-rise { from { opacity: 0; transform: translateY(8px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .check-in, .accordion-panel:not([hidden]) > *, .admin-intro > :first-child, .admin-intro > .space-y-6 > * {
+    animation: admin-fade 120ms ease-out both;
+  }
+  .wish-on .wish-icon, .wish-off .wish-icon, .wish-on .wish-icon::after { animation: none; }
+}

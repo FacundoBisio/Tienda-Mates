@@ -1,42 +1,37 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { updateProduct, deleteProduct } from '@/lib/productsDb';
+import { NextResponse } from 'next/server';
+import { deleteProduct, getProduct, nextFeaturedRank, revalidateStore, updateProduct } from '@/lib/productsDb';
+import { fail, productFields, readJson, route } from '@/lib/validate';
 
-export async function PUT(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const { id } = await params;
-  const { price, stock, description, image } = await req.json() as {
-    price?: string;
-    stock?: number;
-    description?: string;
-    image?: string;
-  };
+type Ctx = { params: { id: string } };
 
-  if (price !== undefined && (isNaN(Number(price)) || Number(price) < 0))
-    return NextResponse.json({ error: 'Precio inválido' }, { status: 400 });
-  if (stock !== undefined && (typeof stock !== 'number' || stock < 0))
-    return NextResponse.json({ error: 'Stock inválido' }, { status: 400 });
+export const PATCH = route<Ctx>(async (req, { params }) => {
+  const body = await readJson(req);
+  const { set, unsetSub } = productFields(body, true);
+  if (!Object.keys(set).length && !unsetSub) fail(400, 'No hay cambios para guardar');
 
-  // Sólo enviamos a la DB los campos que realmente fueron definidos en el body
-  const fieldsToUpdate: Partial<{ price: string; stock: number; description: string; image: string }> = {};
-  if (price !== undefined) fieldsToUpdate.price = price;
-  if (stock !== undefined) fieldsToUpdate.stock = stock;
-  if (description !== undefined) fieldsToUpdate.description = description;
-  if (image !== undefined) fieldsToUpdate.image = image;
+  // Subcategoría sola: sólo tiene sentido si el producto ya es un mate
+  if (set._subKey && !set._topKey) {
+    const current = await getProduct(params.id);
+    if (!current) fail(404, 'Producto no encontrado');
+    if (current._topKey !== 'MATES') fail(400, 'Sólo los mates tienen subcategoría');
+  }
 
-  const updated = await updateProduct(id, fieldsToUpdate);
-  if (!updated) return NextResponse.json({ error: 'Producto no encontrado' }, { status: 404 });
+  const unset: ('_subKey' | 'featuredRank')[] = unsetSub ? ['_subKey'] : [];
+  if (set.featured === false) unset.push('featuredRank');
+  // Recién destacado → queda último; si ya lo era (el editor manda featured siempre) no se toca el orden.
+  if (set.featured === true && !(await getProduct(params.id))?.featured) set.featuredRank = await nextFeaturedRank();
 
+  const product = await updateProduct(params.id, set, unset);
+  if (!product) fail(404, 'Producto no encontrado');
+  revalidateStore();
+  return NextResponse.json({ product });
+});
+
+// Alias por compatibilidad con el cliente viejo
+export const PUT = PATCH;
+
+export const DELETE = route<Ctx>(async (_req, { params }) => {
+  if (!(await deleteProduct(params.id))) fail(404, 'Producto no encontrado');
+  revalidateStore();
   return NextResponse.json({ ok: true });
-}
-
-export async function DELETE(
-  req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const { id } = await params;
-  const deleted = await deleteProduct(id);
-  if (!deleted) return NextResponse.json({ error: 'Producto no encontrado' }, { status: 404 });
-  return NextResponse.json({ ok: true });
-}
+});

@@ -1,28 +1,17 @@
 import type { MetadataRoute } from 'next';
-import productsData from '@/data/productsData';
+import { getStoreFlat } from '@/lib/productsDb';
 
 const SITE_URL = 'https://tienda-mates.vercel.app';
 
-function getAllProductHrefs(): string[] {
-  const hrefs: string[] = [];
-  for (const key in productsData) {
-    const cat = (productsData as Record<string, unknown>)[key];
-    if (Array.isArray(cat)) {
-      cat.forEach((p: { href?: string; id: string }) => hrefs.push(p.href || p.id));
-    } else if (cat && typeof cat === 'object') {
-      for (const subKey in cat as Record<string, Array<{ href?: string; id: string }>>) {
-        const sub = (cat as Record<string, Array<{ href?: string; id: string }>>)[subKey];
-        if (Array.isArray(sub)) {
-          sub.forEach(p => hrefs.push(p.href || p.id));
-        }
-      }
-    }
-  }
-  return [...new Set(hrefs)];
+export const revalidate = 3600;
+
+// Productos visibles en la tienda (incluye los creados desde el admin; sin DB usa el JSON local)
+async function getAllProductHrefs(): Promise<string[]> {
+  return [...new Set((await getStoreFlat()).map((p) => p.href || p.id))];
 }
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  const productRoutes = getAllProductHrefs().map(href => ({
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const productRoutes = (await getAllProductHrefs()).map(href => ({
     url: `${SITE_URL}/producto/${href}`,
     lastModified: new Date(),
     changeFrequency: 'weekly' as const,

@@ -4,21 +4,21 @@ import { useState } from 'react';
 import dynamic from 'next/dynamic';
 import { CartProvider } from '@/context/Cart';
 import { ToastContainer } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
 import Header from './Header';
 import AnnouncementBar from './AnnouncementBar';
+import Footer from './Footer';
 
 // Lazy-load heavy components not needed for the initial paint
 const CartSidebar    = dynamic(() => import('./CartSidebar'),   { ssr: false });
 const WhatsAppButton = dynamic(() => import('./WhatsAppButton'), { ssr: false });
-const Footer         = dynamic(() => import('./Footer'),        { ssr: false });
 
 export default function Providers({ children }: { children: React.ReactNode }) {
   const [isCartOpen, setCartOpen] = useState(false);
 
   return (
     <CartProvider>
-      <div className="fixed top-0 left-0 right-0 z-50">
+      {/* nombre propio: el header queda quieto durante las view transitions */}
+      <div className="fixed top-0 left-0 right-0 z-50 [view-transition-name:site-header]">
         <AnnouncementBar />
         <Header onCartOpen={() => setCartOpen(true)} />
       </div>
@@ -28,7 +28,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
       </div>
 
       <CartSidebar isOpen={isCartOpen} onClose={() => setCartOpen(false)} />
-      <WhatsAppButton />
+      <WhatsAppButton hidden={isCartOpen} />
       <Footer />
       <ToastContainer
         position="top-right"

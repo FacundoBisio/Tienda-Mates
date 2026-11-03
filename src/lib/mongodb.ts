@@ -24,3 +24,8 @@ if (uri) {
 }
 
 export default clientPromise;
+
+export async function getDb() {
+  if (!clientPromise) throw new Error('MONGODB_URI no está configurada');
+  return (await clientPromise).db('ffmates');
+}

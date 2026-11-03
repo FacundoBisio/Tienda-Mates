@@ -1,100 +1,396 @@
 'use client';
 
 // src/components/CartSidebar.tsx
-import React, { useEffect } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { useCart } from '@/context/Cart';
 import { MateIcon } from './Icons';
+import { toast } from 'react-toastify';
+
+// Decisión del dueño: envío gratis desde este subtotal (coincide con la AnnouncementBar).
+const FREE_SHIPPING_FROM = 150_000;
+
+// WAAPI no acepta var(): mismo valor que --ease-out de globals.css
+const EASE_OUT = 'cubic-bezier(0.16, 1, 0.3, 1)';
+const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Id corto para mencionar en WhatsApp; /api/orders es idempotente por id.
+const newOrderId = () => {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  const bytes = crypto.getRandomValues(new Uint8Array(6));
+  return 'FF-' + Array.from(bytes, (b) => chars[b % chars.length]).join('');
+};
+
+const money = (n: number) => `$${n.toLocaleString('es-AR')}`;
+
+const emptyLinks = [
+  { slug: 'mates', label: 'Mates' },
+  { slug: 'bombillas', label: 'Bombillas' },
+  { slug: 'yerbas', label: 'Yerbas' },
+];
 
 const CartSidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) => {
   const { cartItems, removeFromCart, clearCart, updateQuantity } = useCart();
+  const titleId = useId();
+  const panelRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const returnFocusRef = useRef<HTMLElement | null>(null);
+  const noRef = useRef<HTMLButtonElement>(null);
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [leaving, setLeaving] = useState<string[]>([]);
 
-  const total = cartItems.reduce((acc, item) => acc + (parseFloat(item.price) || 0) * item.quantity, 0);
+  // Un id por apertura del carrito / cambio de items: dos taps seguidos no crean dos pedidos
+  const [orderId, setOrderId] = useState('');
+  useEffect(() => {
+    if (isOpen) setOrderId(newOrderId());
+    if (isOpen) toast.dismiss(); // el aviso de "agregado" taparía el header del panel en mobile
+  }, [isOpen, cartItems]);
 
-  // 1. Generamos el texto y la URL nativa aquí mismo, sin usar funciones onClick
+  // Registra el pedido sin await ni preventDefault: el link a WhatsApp navega aunque esto falle
+  // (en iOS, abrir una pestaña después de un await queda bloqueado).
+  const registerOrder = () => {
+    if (!orderId) return;
+    fetch('/api/orders', {
+      method: 'POST',
+      keepalive: true,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: orderId, items: cartItems.map((i) => ({ id: i.id, quantity: i.quantity })) }),
+    }).catch(() => {});
+  };
+
+  const total = cartItems.reduce((acc, item) => acc + (Number(item.price) || 0) * item.quantity, 0);
+  const units = cartItems.reduce((acc, item) => acc + item.quantity, 0);
+  const missing = Math.max(FREE_SHIPPING_FROM - total, 0);
+  const freeShipping = missing === 0;
+
+  // 1. Generamos el texto y la URL nativa aquí mismo
   const mensajeWa = cartItems
-    .map((item) => `${item.name} x${item.quantity} - $${(parseFloat(item.price) * item.quantity).toLocaleString('es-AR')}`)
+    .map((item) => `${item.name} x${item.quantity} - $${(Number(item.price) * item.quantity).toLocaleString('es-AR')}`)
     .join('\n');
-    
+
   const urlWa = `https://wa.me/5493513662570?text=${encodeURIComponent(
-    `Hola FF.Mates! Quiero hacer el siguiente pedido:\n\n${mensajeWa}\n\nTotal: $${total.toLocaleString('es-AR')}`
+    `Hola FF.Mates! Quiero hacer el siguiente pedido${orderId ? ` (Pedido ${orderId})` : ''}:\n\n${mensajeWa}\n\nTotal: $${total.toLocaleString('es-AR')}`
   )}`;
 
+  // Apertura/cierre: inert, foco, scroll lock del body y stagger de items
   useEffect(() => {
-    const handleEsc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    document.addEventListener('keydown', handleEsc);
-    return () => document.removeEventListener('keydown', handleEsc);
-  }, [onClose]);
+    const panel = panelRef.current;
+    if (!panel) return;
+    panel.toggleAttribute('inert', !isOpen);
+    if (!isOpen) {
+      setConfirmClear(false);
+      returnFocusRef.current?.focus({ preventScroll: true });
+      returnFocusRef.current = null;
+      return;
+    }
+    returnFocusRef.current = document.activeElement as HTMLElement | null;
+    closeRef.current?.focus({ preventScroll: true });
+
+    const { body } = document;
+    const prev = { overflow: body.style.overflow, paddingRight: body.style.paddingRight };
+    const scrollbar = window.innerWidth - document.documentElement.clientWidth;
+    body.style.overflow = 'hidden';
+    if (scrollbar > 0) body.style.paddingRight = `${scrollbar}px`;
+
+    if (!reducedMotion()) {
+      Array.from(listRef.current?.children ?? []).slice(0, 6).forEach((el, i) => {
+        el.animate(
+          [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }],
+          { duration: 280, delay: 90 + i * 30, easing: EASE_OUT, fill: 'backwards' }
+        );
+      });
+    }
+    return () => {
+      body.style.overflow = prev.overflow;
+      body.style.paddingRight = prev.paddingRight;
+    };
+  }, [isOpen]);
+
+  // Esc y trap de foco, sólo con el panel abierto
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { onClose(); return; }
+      const panel = panelRef.current;
+      if (e.key !== 'Tab' || !panel) return;
+      const items = panel.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])');
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      const inside = panel.contains(document.activeElement);
+      if (e.shiftKey && (!inside || document.activeElement === first)) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && (!inside || document.activeElement === last)) { e.preventDefault(); first.focus(); }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [isOpen, onClose]);
+
+  // La confirmación de "Vaciar" vuelve sola a su estado normal
+  useEffect(() => {
+    if (!confirmClear) return;
+    noRef.current?.focus({ preventScroll: true });
+    const t = setTimeout(() => setConfirmClear(false), 4000);
+    return () => clearTimeout(t);
+  }, [confirmClear]);
+
+  // El item sale (opacity + translateX) y recién después se quita del carrito
+  const leave = (id: string) => {
+    if (leaving.includes(id)) return;
+    if (reducedMotion()) { removeFromCart(id); return; }
+    setLeaving((l) => [...l, id]);
+    setTimeout(() => {
+      removeFromCart(id);
+      setLeaving((l) => l.filter((x) => x !== id));
+    }, 200);
+  };
+
+  const closed = 'duration-[220ms] ease-[var(--ease-in)] motion-reduce:duration-[120ms]';
+  const opened = 'duration-[var(--dur-panel)] ease-[var(--ease-out)] motion-reduce:duration-[120ms]';
 
   return (
     <>
-      {isOpen && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-40 transition-opacity" onClick={onClose} />
-      )}
+      <div
+        aria-hidden="true"
+        onClick={onClose}
+        className={`fixed inset-0 bg-black/40 z-40 transition-opacity ${
+          isOpen ? `opacity-100 backdrop-blur-sm ${opened}` : `opacity-0 pointer-events-none ${closed}`
+        }`}
+      />
 
       <div
-        className={`fixed top-0 right-0 h-full w-full sm:w-96 bg-[#FAFAF8] z-50 transform transition-transform duration-400 ease-in-out flex flex-col shadow-2xl ${
-          isOpen ? 'translate-x-0' : 'translate-x-full'
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-hidden={!isOpen}
+        className={`fixed top-0 right-0 h-full w-full sm:w-[420px] bg-[#F5F0EA] z-50 flex flex-col shadow-2xl transition-[transform,opacity] ${
+          isOpen
+            ? `translate-x-0 opacity-100 ${opened}`
+            : `translate-x-full motion-reduce:translate-x-0 motion-reduce:opacity-0 pointer-events-none ${closed}`
         }`}
-        onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex justify-between items-center px-6 py-5 border-b border-[#E8E3DC]">
-          <h3 className="text-base font-medium text-[#1C1C1C] tracking-wide">
-            Carrito {cartItems.length > 0 && <span className="text-[#888] font-normal">({cartItems.length})</span>}
-          </h3>
-          <button onClick={onClose} className="text-[#888] hover:text-[#1C1C1C] transition-colors text-xl leading-none" aria-label="Cerrar carrito">
-            ✕
+        <div className="flex justify-between items-center pl-6 pr-3 py-3 bg-white border-b border-[#E8E3DC]">
+          <h2 id={titleId} className="flex items-baseline gap-2.5">
+            <span className="font-serif text-2xl text-[#1C1C1C]">Tu carrito</span>
+            {units > 0 && (
+              <span className="text-sm text-[#6B6A62] tabular-nums">
+                {units} {units === 1 ? 'producto' : 'productos'}
+              </span>
+            )}
+          </h2>
+          <button
+            ref={closeRef}
+            onClick={onClose}
+            aria-label="Cerrar carrito"
+            className="w-11 h-11 rounded-full flex items-center justify-center text-[#6B6A62] hover:text-[#1C1C1C] hover:bg-[#F5F0EA] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#4C674A]"
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
           </button>
         </div>
 
         {cartItems.length === 0 ? (
-          <div className="flex-grow flex flex-col items-center justify-center text-center px-6 gap-4">
-            <MateIcon className="w-12 h-12 text-[#4C674A]" />
-            <p className="text-[#888] text-sm">Tu carrito está vacío</p>
-            <button onClick={onClose} className="text-xs tracking-widest uppercase text-[#4C674A] hover:underline mt-2">
-              Seguir comprando →
-            </button>
+          <div className="flex-grow flex flex-col items-center justify-center text-center px-8 gap-5 pb-[env(safe-area-inset-bottom)]">
+            <div className="w-24 h-24 rounded-full bg-[#EAE2D6] flex items-center justify-center">
+              <MateIcon className="w-11 h-11 text-[#4C674A]" />
+            </div>
+            <div>
+              <p className="font-serif text-2xl text-[#1C1C1C]">Tu carrito está vacío</p>
+              <p className="text-sm text-[#6B6A62] mt-1.5">Empezá por lo que más te guste.</p>
+            </div>
+            <div className="flex flex-wrap justify-center gap-2">
+              {emptyLinks.map(({ slug, label }) => (
+                <Link
+                  key={slug}
+                  href={`/categoria/${slug}`}
+                  onClick={onClose}
+                  className="min-h-[44px] px-4 inline-flex items-center rounded-full bg-white border border-[#E8E3DC] text-sm text-[#3C503A] hover:border-[#4C674A] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4C674A]"
+                >
+                  {label}
+                </Link>
+              ))}
+            </div>
+            <Link
+              href="/categoria/mates"
+              onClick={onClose}
+              className="h-[52px] px-8 inline-flex items-center rounded-xl bg-[#3C503A] hover:bg-[#2d4a2b] text-white text-sm font-medium tracking-wide transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4C674A]"
+            >
+              Ver mates
+            </Link>
           </div>
         ) : (
           <>
-            <ul className="flex-grow overflow-y-auto px-6 py-4 space-y-5">
-              {cartItems.map((item) => (
-                <li key={item.id} className="flex gap-4 items-start">
-                  <div className="w-20 h-20 rounded-xl overflow-hidden flex-shrink-0 bg-[#4C674A] relative">
-                    <Image src={item.image} alt={item.name} fill sizes="80px" className="object-contain p-2" />
-                  </div>
-                  <div className="flex-grow">
-                    <p className="text-sm font-medium text-[#1C1C1C] leading-snug">{item.name}</p>
-                    <p className="text-xs text-[#888] mt-0.5">${(parseFloat(item.price) * item.quantity).toLocaleString('es-AR')}</p>
-                    <div className="flex items-center gap-3 mt-3">
-                      <button onClick={() => updateQuantity(item.id, item.quantity - 1)} className="w-7 h-7 rounded-full border border-[#E8E3DC] flex items-center justify-center text-sm text-[#1C1C1C] hover:border-[#4C674A] transition-colors">−</button>
-                      <span className="text-sm w-4 text-center">{item.quantity}</span>
-                      <button onClick={() => updateQuantity(item.id, item.quantity + 1)} className="w-7 h-7 rounded-full border border-[#E8E3DC] flex items-center justify-center text-sm text-[#1C1C1C] hover:border-[#4C674A] transition-colors">+</button>
+            <div className="px-6 pt-4 pb-1">
+              <p aria-live="polite" className="flex items-center gap-2 text-sm text-[#3C503A]">
+                <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24" aria-hidden="true">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 00-3.213-9.193 2.056 2.056 0 00-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 00-10.026 0 1.106 1.106 0 00-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12" />
+                </svg>
+                {freeShipping
+                  ? <span className="font-medium">¡Tenés envío gratis!</span>
+                  : <span>Te faltan <span className="font-medium tabular-nums">{money(missing)}</span> para el envío gratis</span>}
+              </p>
+              <div className="mt-2.5 flex items-center gap-2">
+                <div className="h-1 flex-grow rounded-full bg-[#E8E3DC] overflow-hidden">
+                  <div
+                    className="h-full w-full bg-[#4C674A] origin-left transition-transform duration-[400ms] ease-[var(--ease-out)] motion-reduce:transition-none"
+                    style={{ transform: `scaleX(${Math.min(total / FREE_SHIPPING_FROM, 1)})` }}
+                  />
+                </div>
+                <svg
+                  className={`w-4 h-4 text-[#4C674A] transition-[transform,opacity] duration-[var(--dur-ui)] ease-[var(--ease-out)] motion-reduce:transition-opacity ${
+                    freeShipping ? 'opacity-100 scale-100' : 'opacity-0 scale-50 motion-reduce:scale-100'
+                  }`}
+                  fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden="true"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                </svg>
+              </div>
+            </div>
+
+            <ul ref={listRef} className="flex-grow overflow-y-auto overscroll-contain px-4 py-3 space-y-2.5">
+              {cartItems.map((item) => {
+                const atMax = item.quantity >= item.stock;
+                const isLeaving = leaving.includes(item.id);
+                return (
+                  <li
+                    key={item.id}
+                    className={`flex gap-3.5 p-3 bg-white rounded-2xl border border-[#E8E3DC] transition-[transform,opacity] duration-200 ease-[var(--ease-in)] ${
+                      isLeaving ? 'opacity-0 translate-x-4' : ''
+                    }`}
+                  >
+                    <div className="w-[72px] h-[72px] rounded-xl overflow-hidden flex-shrink-0 bg-[#4C674A] relative">
+                      <Image src={item.image} alt="" fill sizes="72px" className="object-cover" />
                     </div>
-                  </div>
-                  <button onClick={() => removeFromCart(item.id)} className="text-[#BBBBB0] hover:text-red-400 transition-colors text-sm mt-1 flex-shrink-0" aria-label="Eliminar">✕</button>
-                </li>
-              ))}
+                    <div className="flex-grow min-w-0">
+                      <div className="flex items-start gap-2">
+                        <p className="flex-grow text-sm font-medium text-[#1C1C1C] leading-snug line-clamp-2">{item.name}</p>
+                        <p className="text-sm font-medium text-[#1C1C1C] tabular-nums whitespace-nowrap">
+                          {money(Number(item.price) * item.quantity)}
+                        </p>
+                      </div>
+                      <p className="text-xs text-[#6B6A62] mt-0.5 tabular-nums">{money(Number(item.price))} c/u</p>
+                      <div className="flex items-center justify-between mt-1.5">
+                        <div className="flex items-center rounded-full border border-[#E8E3DC] -ml-px">
+                          <button
+                            onClick={() => (item.quantity <= 1 ? leave(item.id) : updateQuantity(item.id, item.quantity - 1))}
+                            aria-label={`Restar una unidad de ${item.name}`}
+                            className="w-11 h-11 flex items-center justify-center rounded-full text-[#1C1C1C] hover:bg-[#F5F0EA] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#4C674A]"
+                          >
+                            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden="true">
+                              <path strokeLinecap="round" d="M5 12h14" />
+                            </svg>
+                          </button>
+                          <span className="w-6 text-center text-sm tabular-nums overflow-hidden">
+                            <span
+                              key={item.quantity}
+                              className="block"
+                              ref={(el) => {
+                                if (el && !reducedMotion() && el.dataset.ticked !== '1') {
+                                  el.dataset.ticked = '1';
+                                  if (isOpen) el.animate([{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: EASE_OUT });
+                                }
+                              }}
+                            >
+                              {item.quantity}
+                            </span>
+                          </span>
+                          <button
+                            onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                            disabled={atMax}
+                            aria-label={`Sumar una unidad de ${item.name}`}
+                            className="w-11 h-11 flex items-center justify-center rounded-full text-[#1C1C1C] hover:bg-[#F5F0EA] transition-colors disabled:text-[#C5BFB3] disabled:hover:bg-transparent disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#4C674A]"
+                          >
+                            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden="true">
+                              <path strokeLinecap="round" d="M12 5v14M5 12h14" />
+                            </svg>
+                          </button>
+                        </div>
+                        <button
+                          onClick={() => leave(item.id)}
+                          aria-label={`Quitar ${item.name} del carrito`}
+                          className="w-11 h-11 -mr-2 flex items-center justify-center rounded-full text-[#6B6A62] hover:text-red-700 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#4C674A]"
+                        >
+                          <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24" aria-hidden="true">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                          </svg>
+                        </button>
+                      </div>
+                      {atMax && <p className="text-[11px] text-[#6B6A62] mt-0.5">Máximo disponible</p>}
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
 
-            <div className="px-6 py-6 border-t border-[#E8E3DC] space-y-4">
-              <div className="flex justify-between items-center">
-                <span className="text-sm text-[#888]">Total</span>
-                <span className="text-lg font-semibold text-[#1C1C1C]">${total.toLocaleString('es-AR')}</span>
-              </div>
-              
-              <a 
-                href={urlWa} 
-                target="_blank" 
-                rel="noopener noreferrer" 
-                className="w-full bg-[#1C1C1C] text-white py-3.5 rounded-xl text-sm font-medium tracking-wide hover:bg-[#4C674A] transition-colors active:scale-[0.98] block text-center"
-              >
-                Finalizar por WhatsApp →
-              </a>
+            <div className="px-6 pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] bg-white border-t border-[#E8E3DC] shadow-[0_-8px_24px_-12px_rgba(28,28,28,0.12)]">
+              <dl className="space-y-1.5 text-sm">
+                <div className="flex justify-between">
+                  <dt className="text-[#6B6A62]">Subtotal</dt>
+                  <dd className="tabular-nums text-[#1C1C1C]">{money(total)}</dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt className="text-[#6B6A62]">Envío</dt>
+                  <dd className="text-[#1C1C1C]">{freeShipping ? 'Gratis' : 'Se coordina por WhatsApp'}</dd>
+                </div>
+                <div className="flex justify-between items-baseline pt-2">
+                  <dt className="text-[#1C1C1C] font-medium">Total</dt>
+                  <dd aria-live="polite" className="font-serif text-2xl text-[#1C1C1C] tabular-nums">{money(total)}</dd>
+                </div>
+              </dl>
 
-              <button onClick={clearCart} className="w-full text-xs text-[#888] hover:text-red-400 transition-colors tracking-widest uppercase py-1">
-                Vaciar carrito
-              </button>
+              <a
+                href={urlWa}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={registerOrder}
+                className="mt-4 h-[52px] w-full flex items-center justify-center gap-2.5 rounded-xl bg-[#3C503A] hover:bg-[#2d4a2b] text-white text-sm font-medium tracking-wide transition-[background-color,transform] duration-[var(--dur-fast)] active:scale-[0.98] motion-reduce:active:scale-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4C674A]"
+              >
+                <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
+                </svg>
+                Finalizar pedido por WhatsApp
+              </a>
+              <p className="mt-2 text-xs text-[#6B6A62] text-center leading-relaxed">
+                Te abrimos WhatsApp con el pedido armado. Coordinamos pago y envío por ahí.
+              </p>
+
+              <div className="mt-2 flex items-center justify-between">
+                <button
+                  onClick={onClose}
+                  className="min-h-[44px] text-sm text-[#3C503A] hover:underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#4C674A]"
+                >
+                  Seguir comprando
+                </button>
+                {confirmClear ? (
+                  <div className="flex items-center gap-1 text-xs tracking-widest uppercase">
+                    <span className="text-[#6B6A62] pr-1">¿Vaciar?</span>
+                    <button
+                      onClick={() => { clearCart(); setConfirmClear(false); }}
+                      className="min-h-[44px] px-2 text-red-700 font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#4C674A]"
+                    >
+                      Sí
+                    </button>
+                    <span className="text-[#C5BFB3]" aria-hidden="true">/</span>
+                    <button
+                      ref={noRef}
+                      onClick={() => setConfirmClear(false)}
+                      className="min-h-[44px] px-2 text-[#1C1C1C] font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#4C674A]"
+                    >
+                      No
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    onClick={() => setConfirmClear(true)}
+                    className="min-h-[44px] text-xs text-[#6B6A62] hover:text-red-700 transition-colors tracking-widest uppercase focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#4C674A]"
+                  >
+                    Vaciar carrito
+                  </button>
+                )}
+              </div>
             </div>
           </>
         )}

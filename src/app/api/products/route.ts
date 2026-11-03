@@ -1,25 +1,11 @@
 import { NextResponse } from 'next/server';
-import { getAllNested, seedIfEmpty, flattenNested } from '@/lib/productsDb';
-import seedData from '@/data/productsData.json';
-import type { ProductsData } from '@/types';
+import { getStoreNested } from '@/lib/productsDb';
+
+// ISR: se regenera cada 30 s o al instante cuando el admin llama revalidatePath('/api/products').
+export const revalidate = 30;
 
 export async function GET() {
-  if (!process.env.MONGODB_URI) {
-    return NextResponse.json(seedData as unknown as ProductsData, {
-      headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300' },
-    });
-  }
-
-  try {
-    await seedIfEmpty(flattenNested(seedData as unknown as ProductsData));
-    const data = await getAllNested();
-    return NextResponse.json(data, {
-      headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300' },
-    });
-  } catch (err) {
-    console.warn('DB Fetch failed, falling back to local JSON data');
-    return NextResponse.json(seedData as unknown as ProductsData, {
-      headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300' },
-    });
-  }
+  return NextResponse.json(await getStoreNested(), {
+    headers: { 'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=120' },
+  });
 }
