@@ -7,7 +7,10 @@ const RULES = {
 } as const;
 type Kind = keyof typeof RULES;
 
-const hasRedis = !!process.env.UPSTASH_REDIS_REST_URL && !!process.env.UPSTASH_REDIS_REST_TOKEN;
+// La integración de Vercel crea KV_REST_API_*; a mano se usan UPSTASH_REDIS_REST_*. fromEnv acepta ambas.
+const hasRedis =
+  !!(process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL) &&
+  !!(process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN);
 const redis = hasRedis ? Redis.fromEnv() : null;
 const limiters = Object.fromEntries(
   (Object.keys(RULES) as Kind[]).map((k) => [
