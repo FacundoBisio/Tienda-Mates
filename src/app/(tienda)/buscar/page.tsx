@@ -22,7 +22,7 @@ export default async function BuscarPage({ searchParams }: { searchParams: Promi
     : [];
 
   return (
-    <div className="min-h-screen bg-[#F5F0EA] pt-28 pb-16">
+    <div className="min-h-[100svh] bg-[#F5F0EA] pt-28 pb-16">
       <div className="max-w-7xl mx-auto px-6 md:px-12">
         <form action="/buscar" method="get" role="search" className="flex gap-2 mb-8 max-w-xl">
           <label htmlFor="buscar-q" className="sr-only">Buscar productos</label>
@@ -30,11 +30,12 @@ export default async function BuscarPage({ searchParams }: { searchParams: Promi
             id="buscar-q"
             type="search"
             name="q"
+            enterKeyHint="search"
             defaultValue={raw}
             placeholder="Buscar mates, bombillas, yerbas..."
             className="flex-1 px-4 py-3 text-base bg-white border border-[#E8E3DC] rounded-xl focus:outline-none focus:border-[#4C674A]"
           />
-          <button type="submit" className="px-6 py-3 rounded-xl bg-[#1C1C1C] text-white text-xs font-semibold tracking-widest uppercase hover:bg-[#4C674A] transition-colors">
+          <button type="submit" className="tap px-6 py-3 rounded-xl bg-[#1C1C1C] text-white text-xs font-semibold tracking-widest uppercase hover:bg-[#4C674A] transition-colors">
             Buscar
           </button>
         </form>

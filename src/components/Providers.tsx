@@ -18,12 +18,14 @@ export default function Providers({ children }: { children: React.ReactNode }) {
   return (
     <CartProvider>
       {/* nombre propio: el header queda quieto durante las view transitions */}
-      <div className="fixed top-0 left-0 right-0 z-50 [view-transition-name:site-header]">
+      <div className="site-top fixed top-0 left-0 right-0 z-50 [view-transition-name:site-header]">
+        {/* Franja del notch/Dynamic Island (viewport-fit=cover; en el navegador mide 0) */}
+        <div aria-hidden="true" className="h-[env(safe-area-inset-top,0px)] bg-[#3C503A]" />
         <AnnouncementBar />
         <Header onCartOpen={() => setCartOpen(true)} />
       </div>
 
-      <div className="bg-[#FAFAF8] text-[#1C1C1C] relative">
+      <div className="bg-[#FAFAF8] text-[#1C1C1C] relative pt-[env(safe-area-inset-top,0px)]">
         {children}
       </div>
 

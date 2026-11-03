@@ -1,6 +1,5 @@
 // src/app/page.tsx — Home (Server Component)
 import React from 'react';
-import Link from 'next/link';
 import Image from 'next/image';
 import dynamic from 'next/dynamic';
 import { CraftIcon, TruckIcon, ChatIcon } from '@/components/Icons';
@@ -34,7 +33,7 @@ export const metadata: Metadata = {
 const Hero = () => (
   <section
     id="inicio"
-    className="on-dark relative min-h-[88svh] md:min-h-screen flex items-end md:items-center pb-24 md:pb-0 overflow-hidden"
+    className="on-dark relative min-h-[88svh] md:min-h-[100svh] flex items-end md:items-center pb-24 md:pb-0 overflow-hidden"
     style={{ background: 'linear-gradient(135deg, #1a2e19 0%, #2d4a2b 30%, #3C503A 55%, #4C674A 80%, #5a7a57 100%)' }}
   >
     <div className="absolute inset-0 pointer-events-none overflow-hidden">
@@ -108,8 +107,11 @@ const ProductosDestacados = async () => {
         destacados.length === 1 ? 'max-w-sm mx-auto' : destacados.length === 2 ? 'md:grid-cols-2 max-w-3xl mx-auto' : 'md:grid-cols-3'
       }`}>
         {destacados.map((item, i) => (
-          <Link key={i} href={item.href} className="group relative overflow-hidden rounded-3xl bg-[#4C674A]" style={{ aspectRatio: '3/4' }}>
-            <Image src={item.image} alt={item.name} fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover transition-transform duration-[600ms] ease-[var(--ease-out)] motion-safe:group-hover:scale-[1.04]" />
+          <TransitionLink key={i} href={item.href} className="tap-lg group relative overflow-hidden rounded-3xl bg-[#4C674A]" style={{ aspectRatio: '3/4' }}>
+            {/* Viaja a la imagen principal de la ficha */}
+            <div data-vt="product-image" className="absolute inset-0 overflow-hidden rounded-3xl">
+              <Image src={item.image} alt={item.name} fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover transition-transform duration-[600ms] ease-[var(--ease-out)] motion-safe:group-hover:scale-[1.04]" />
+            </div>
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent transition-opacity duration-300 group-hover:from-black/70" />
             <div className="absolute top-5 left-5">
               <span className="text-[11px] font-semibold uppercase tracking-widest bg-white/20 backdrop-blur-sm text-white px-3 py-1.5 rounded-full border border-white/20">{item.tag}</span>
@@ -124,7 +126,7 @@ const ProductosDestacados = async () => {
                 </svg>
               </div>
             </div>
-          </Link>
+          </TransitionLink>
         ))}
       </div>
     </div>

@@ -37,6 +37,9 @@ export default function Header({ onCartOpen }: { onCartOpen: () => void }) {
   const badgeRef                    = useRef<HTMLSpanElement>(null);
   const prevCount                   = useRef(totalItems);
   const bumpReady                   = useRef(false);
+  const panelOpen                   = mobileOpen || searchOpen || dropdownOpen;
+  const panelOpenRef                = useRef(panelOpen);
+  panelOpenRef.current              = panelOpen;
 
   // Paneles cerrados fuera del orden de tabulación (React 18 no conoce la prop inert)
   useEffect(() => {
@@ -96,11 +99,41 @@ export default function Header({ onCartOpen }: { onCartOpen: () => void }) {
     return () => document.removeEventListener('mousedown', handler);
   }, [searchOpen]);
 
+  // Mobile: el header se esconde al bajar y vuelve al subir (el CSS de .site-top lo limita a < md).
+  // Siempre visible en los primeros 120px y nunca con un panel abierto (menú, búsqueda o carrito).
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 60);
+    const root = document.documentElement;
+    let lastY = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      setScrolled(y > 60);
+      if (y <= 120 || panelOpenRef.current || document.body.style.overflow === 'hidden') {
+        root.removeAttribute('data-header-hidden');
+        lastY = y;
+        return;
+      }
+      if (Math.abs(y - lastY) < 8) return; // ignora el temblor del scroll inercial
+      root.toggleAttribute('data-header-hidden', y > lastY);
+      lastY = y;
+    };
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    return () => { window.removeEventListener('scroll', onScroll); root.removeAttribute('data-header-hidden'); };
   }, []);
+
+  useEffect(() => { if (panelOpen) document.documentElement.removeAttribute('data-header-hidden'); }, [panelOpen]);
+
+  // Menú mobile abierto: el fondo no scrollea (mismo criterio que el carrito)
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const { body } = document;
+    const prev = body.style.overflow;
+    body.style.overflow = 'hidden';
+    document.documentElement.setAttribute('data-menu-open', ''); // globals.css esconde el botón de WhatsApp
+    return () => {
+      body.style.overflow = prev;
+      document.documentElement.removeAttribute('data-menu-open');
+    };
+  }, [mobileOpen]);
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -114,11 +147,11 @@ export default function Header({ onCartOpen }: { onCartOpen: () => void }) {
 
   useEffect(() => { setMobileOpen(false); setDropdown(false); }, [pathname]);
 
-  const isTransparent = isHome && !scrolled;
+  const isTransparent = isHome && !scrolled && !mobileOpen;
   const textColor   = 'text-white';
   const hoverColor  = 'hover:text-[#a8c5a5]';
   const focusRing   = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#C9D6C7]';
-  const iconBtn     = `w-11 h-11 flex items-center justify-center rounded-full ${textColor} transition-opacity ${focusRing}`;
+  const iconBtn     = `tap w-11 h-11 flex items-center justify-center rounded-full ${textColor} transition-opacity ${focusRing}`;
   // Paneles: entran con opacity + translateY, salen más rápido; con reduced-motion sólo fade
   const panelMotion = (open: boolean) => open
     ? 'opacity-100 translate-y-0 duration-[var(--dur-ui)] ease-[var(--ease-out)] motion-reduce:duration-[120ms]'
@@ -257,12 +290,9 @@ export default function Header({ onCartOpen }: { onCartOpen: () => void }) {
               aria-controls="header-mobile-menu"
               className={`md:hidden ${iconBtn} opacity-80 hover:opacity-100`}
             >
-              <svg aria-hidden="true" className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                {mobileOpen
-                  ? <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  : <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-                }
-              </svg>
+              <span aria-hidden="true" data-open={mobileOpen || undefined} className="hamburger relative block w-[18px] h-3">
+                <span /><span /><span />
+              </span>
             </button>
           </div>
         </nav>
@@ -292,6 +322,8 @@ export default function Header({ onCartOpen }: { onCartOpen: () => void }) {
                       setSearchQuery('');
                     }
                   }}
+                  inputMode="search"
+                  enterKeyHint="search"
                   placeholder="Buscar productos..."
                   aria-label="Buscar productos"
                   className="w-full bg-white/10 text-white placeholder-white/60 text-base md:text-sm pl-11 pr-4 py-2.5 rounded-xl border border-white/15 focus:border-white/60 focus:bg-white/15 focus-visible:ring-2 focus-visible:ring-[#C9D6C7]/70 transition-colors"
@@ -304,7 +336,7 @@ export default function Header({ onCartOpen }: { onCartOpen: () => void }) {
                     key={cat.slug}
                     href={`/categoria/${cat.slug}`}
                     onClick={() => { setSearchOpen(false); setSearchQuery(''); }}
-                    className={`flex items-center gap-2 px-3 min-h-[44px] rounded-xl bg-white/8 hover:bg-white/18 border border-white/10 hover:border-white/25 transition-colors text-white/75 hover:text-white text-xs ${focusRing}`}
+                    className={`tap flex items-center gap-2 px-3 min-h-[44px] rounded-xl bg-white/8 hover:bg-white/18 border border-white/10 hover:border-white/25 transition-colors text-white/75 hover:text-white text-xs ${focusRing}`}
                   >
                     <CategoryIcon slug={cat.slug} className="w-3.5 h-3.5 flex-shrink-0" />
                     <span className="font-medium">{cat.label}</span>
@@ -315,29 +347,43 @@ export default function Header({ onCartOpen }: { onCartOpen: () => void }) {
           </div>
         </div>
 
+        {/* Menú mobile: panel a pantalla completa debajo del header */}
         <div
           id="header-mobile-menu"
           ref={mobileRef}
           aria-hidden={!mobileOpen}
-          className={`md:hidden absolute top-full inset-x-0 max-h-[calc(100dvh-6.5rem)] overflow-y-auto overscroll-contain bg-[#3C503A] border-t border-[#2d4a2b] shadow-lg transition-[transform,opacity] ${panelMotion(mobileOpen)}`}
+          data-open={mobileOpen || undefined}
+          className="mobile-menu on-dark md:hidden absolute top-full inset-x-0 h-[calc(100dvh-6.25rem-env(safe-area-inset-top,0px))] overflow-y-auto overscroll-contain bg-[#24331F] border-t border-white/10"
         >
-          <div className="px-6 py-4 space-y-1">
-            {[['/#inicio', 'Inicio'], ['/#nosotros', 'Nosotros'], ['/#contacto', 'Contacto']].map(([href, label]) => (
-              <a key={label} href={href} className={`block py-3 text-white/80 hover:text-white text-sm font-medium border-b border-white/10 last:border-0 transition-colors ${focusRing}`}>
-                {label}
-              </a>
-            ))}
-            <div className="pt-2 pb-1">
-              <p className="text-white/60 text-[10px] uppercase tracking-widest mb-2">Categorías</p>
-              {categorias.map((cat) => (
+          <div className="px-5 pt-6 pb-[calc(2rem+env(safe-area-inset-bottom,0px))]">
+            <p className="mm-item text-[#C9D6C7] text-[11px] uppercase tracking-[0.2em] mb-3" style={{ '--i': 0 } as React.CSSProperties}>Categorías</p>
+            <div className="grid grid-cols-2 gap-2.5">
+              {categorias.map((cat, i) => (
                 <Link
                   key={cat.slug}
                   href={`/categoria/${cat.slug}`}
-                  className={`flex items-center gap-3 min-h-[44px] text-white/80 hover:text-white text-sm transition-colors ${focusRing}`}
+                  style={{ '--i': i + 1 } as React.CSSProperties}
+                  className={`mm-item tap flex items-center gap-3 min-h-[60px] px-4 rounded-2xl bg-[#3C503A] active:bg-[#4C674A] text-white text-[15px] font-medium ${focusRing}`}
                 >
-                  <CategoryIcon slug={cat.slug} className="w-4 h-4 text-white/60 flex-shrink-0" />
+                  <CategoryIcon slug={cat.slug} className="w-5 h-5 text-[#C9D6C7] flex-shrink-0" />
                   <span>{cat.label}</span>
                 </Link>
+              ))}
+            </div>
+            <div className="mt-6">
+              {[['/#inicio', 'Inicio'], ['/#nosotros', 'Nosotros'], ['/#contacto', 'Contacto']].map(([href, label], i) => (
+                <a
+                  key={label}
+                  href={href}
+                  onClick={() => setMobileOpen(false)}
+                  style={{ '--i': categorias.length + 1 + i } as React.CSSProperties}
+                  className={`mm-item tap flex items-center justify-between min-h-[56px] border-b border-white/10 font-serif text-2xl text-white ${focusRing}`}
+                >
+                  {label}
+                  <svg aria-hidden="true" className="w-4 h-4 text-[#C9D6C7]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                  </svg>
+                </a>
               ))}
             </div>
           </div>

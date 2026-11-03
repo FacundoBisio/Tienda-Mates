@@ -27,7 +27,7 @@ export default function FavoritosPage() {
   }, [allProducts, wishlist]);
 
   return (
-    <div className="min-h-screen bg-[#F5F0EA] pt-28 pb-16">
+    <div className="min-h-[100svh] bg-[#F5F0EA] pt-28 pb-16">
       <div className="max-w-7xl mx-auto px-6 md:px-12">
         <div className="mb-8">
           <p className="text-xs tracking-[0.25em] uppercase text-[#4C674A] font-semibold mb-2">Tus productos</p>

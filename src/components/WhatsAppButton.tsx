@@ -16,7 +16,7 @@ const WhatsAppButton = ({ hidden = false }: { hidden?: boolean }) => {
       aria-label="Contactar por WhatsApp"
       aria-hidden={hidden}
       tabIndex={hidden ? -1 : undefined}
-      className={`group fixed right-6 bottom-[calc(1.5rem+env(safe-area-inset-bottom))] z-50 flex items-center transition-[transform,opacity] duration-[var(--dur-ui)] ease-[var(--ease-out)] motion-reduce:duration-[120ms] focus-visible:outline-none ${
+      className={`wa-fab group fixed right-6 bottom-[calc(1.5rem+env(safe-area-inset-bottom))] z-50 flex items-center transition-[transform,opacity] duration-[var(--dur-ui)] ease-[var(--ease-out)] motion-reduce:duration-[120ms] focus-visible:outline-none ${
         hidden ? 'opacity-0 scale-90 motion-reduce:scale-100 pointer-events-none' : 'opacity-100 scale-100'
       }`}
     >

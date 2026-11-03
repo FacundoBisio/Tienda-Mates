@@ -1,7 +1,7 @@
 'use client';
 
 // src/components/ProductDetail.tsx
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useCart } from '@/context/Cart';
@@ -20,11 +20,36 @@ type Props = {
 
 const ProductDetail = ({ product, categorySlug, categoryLabel, related }: Props) => {
   const { addToCart, cartItems } = useCart();
+  // Mismo feedback "Agregado ✓" que ProductCard
+  const [added, setAdded] = useState(false);
+  const addedTimer = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => () => clearTimeout(addedTimer.current), []);
 
   const handleAdd = () => {
     if (isOutOfStock) return;
-    addToCart({ ...product, category: categoryLabel || 'Varios' });
+    if (!addToCart({ ...product, category: categoryLabel || 'Varios' })) return;
+    setAdded(true);
+    clearTimeout(addedTimer.current);
+    addedTimer.current = setTimeout(() => setAdded(false), 1400);
   };
+
+  // Mobile: barra fija con precio + agregar mientras el botón principal no se ve
+  const ctaRef = useRef<HTMLButtonElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+  const [showBar, setShowBar] = useState(false);
+  useEffect(() => {
+    const el = ctaRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([entry]) => setShowBar(!entry.isIntersecting));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  useEffect(() => {
+    barRef.current?.toggleAttribute('inert', !showBar);
+    // WhatsAppButton sube por encima de la barra (globals.css)
+    document.documentElement.toggleAttribute('data-sticky-cta', showBar);
+    return () => document.documentElement.removeAttribute('data-sticky-cta');
+  }, [showBar]);
 
   const handleShare = async () => {
     const url = `${typeof window !== 'undefined' ? window.location.origin : 'https://tienda-mates.vercel.app'}/producto/${product?.href || product?.id}`;
@@ -44,8 +69,21 @@ const ProductDetail = ({ product, categorySlug, categoryLabel, related }: Props)
   const inCart = cartItems.find(i => i.id === product.id)?.quantity ?? 0;
   const isOutOfStock = product.stock - inCart <= 0;
 
+  // Capa verde con opacity en vez de animar el fondo (igual que ProductCard)
+  const addedOverlay = (
+    <span aria-hidden className={`absolute inset-0 -z-10 bg-[#3C503A] transition-opacity duration-[var(--dur-ui)] ease-[var(--ease-out)] ${added ? 'opacity-100' : 'opacity-0'}`} />
+  );
+  const addLabel = (soldOut: string) => added ? (
+    <span className="inline-flex items-center justify-center gap-1.5">
+      <svg className="check-in w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+      </svg>
+      Agregado
+    </span>
+  ) : isOutOfStock ? soldOut : 'Agregar al carrito';
+
   return (
-    <div className="min-h-screen bg-[#FAFAF8] pt-28">
+    <div className="min-h-[100svh] bg-[#FAFAF8] pt-28">
       <div className="max-w-7xl mx-auto px-6 md:px-12 pt-6 pb-4">
         <nav aria-label="Ruta de navegación" className="text-xs text-[#6B6A62] flex items-center gap-2 flex-wrap">
           <Link href="/" className="hover:text-[#1C1C1C] transition-colors">Inicio</Link>
@@ -63,7 +101,8 @@ const ProductDetail = ({ product, categorySlug, categoryLabel, related }: Props)
       <div className="max-w-7xl mx-auto px-6 md:px-12 py-8">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-16 items-start">
           <div className="md:sticky md:top-28">
-            <div className="aspect-square rounded-3xl overflow-hidden bg-[#4C674A] group relative">
+            {/* Destino de la imagen de la card (view transition); data-vt-dest lo apaga si se navega a otra ficha */}
+            <div data-vt-dest="product-image" className="aspect-square rounded-3xl overflow-hidden bg-[#4C674A] group relative [view-transition-name:product-image]">
               <Image src={product.image} alt={product.name} fill priority sizes="(min-width: 1280px) 600px, (min-width: 768px) 50vw, 100vw" className="object-cover transition-transform duration-[600ms] ease-[var(--ease-out)] motion-safe:group-hover:scale-[1.04]" />
             </div>
           </div>
@@ -100,20 +139,23 @@ const ProductDetail = ({ product, categorySlug, categoryLabel, related }: Props)
             </div>
 
             <button
+              ref={ctaRef}
               onClick={handleAdd}
-              disabled={isOutOfStock}
-              className={`w-full py-4 rounded-2xl text-sm font-semibold tracking-widest uppercase transition-[background-color,transform] duration-[var(--dur-fast)] ease-[var(--ease-out)] motion-safe:active:scale-[0.98] ${
-                !isOutOfStock ? 'bg-[#1C1C1C] text-white hover:bg-[#4C674A]' : 'bg-[#F0EDE8] text-[#6B6A62] cursor-not-allowed'
+              disabled={isOutOfStock && !added}
+              className={`relative isolate overflow-hidden w-full py-4 rounded-2xl text-sm font-semibold tracking-widest uppercase transition-[background-color,transform] duration-[var(--dur-fast)] ease-[var(--ease-out)] motion-safe:active:scale-[0.98] ${
+                !isOutOfStock || added ? 'bg-[#1C1C1C] text-white hover:bg-[#4C674A]' : 'bg-[#F0EDE8] text-[#6B6A62] cursor-not-allowed'
               }`}
             >
-              {!isOutOfStock ? 'Agregar al carrito' : 'Sin stock disponible'}
+              {addedOverlay}
+              {addLabel('Sin stock disponible')}
             </button>
+            <span className="sr-only" aria-live="polite">{added ? `${product.name} agregado al carrito` : ''}</span>
 
             <a
               href={`https://wa.me/5493513662570?text=${encodeURIComponent(`Hola FFMates! Me interesa el producto: ${product.name} (${formattedPrice}). ¿Tienen disponibilidad?`)}`}
               target="_blank"
               rel="noreferrer"
-              className="flex items-center justify-center gap-2 mt-3 w-full py-3.5 rounded-2xl border border-[#E8E3DC] text-sm text-[#555] hover:border-[#4C674A] hover:text-[#4C674A] transition-colors"
+              className="tap flex items-center justify-center gap-2 mt-3 w-full py-3.5 rounded-2xl border border-[#E8E3DC] text-sm text-[#555] hover:border-[#4C674A] hover:text-[#4C674A] transition-colors"
             >
               <svg className="w-4 h-4 text-[#25D366]" fill="currentColor" viewBox="0 0 24 24">
                 <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
@@ -124,7 +166,7 @@ const ProductDetail = ({ product, categorySlug, categoryLabel, related }: Props)
             <div className="flex gap-3 mt-3">
             <button
               onClick={handleShare}
-              className="flex items-center justify-center gap-2 flex-1 py-3.5 rounded-2xl border border-[#E8E3DC] text-sm text-[#555] hover:border-[#4C674A] hover:text-[#4C674A] transition-colors"
+              className="tap flex items-center justify-center gap-2 flex-1 py-3.5 rounded-2xl border border-[#E8E3DC] text-sm text-[#555] hover:border-[#4C674A] hover:text-[#4C674A] transition-colors"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
@@ -159,6 +201,33 @@ const ProductDetail = ({ product, categorySlug, categoryLabel, related }: Props)
           </div>
         </div>
       )}
+
+      {/* Mobile: precio + agregar siempre a mano cuando el botón principal salió de la vista */}
+      <div
+        ref={barRef}
+        aria-hidden={!showBar}
+        className={`sticky-cta md:hidden fixed inset-x-0 bottom-0 z-30 flex items-center gap-2 pl-5 pr-3 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] bg-white/95 backdrop-blur-md border-t border-[#E8E3DC] shadow-[0_-8px_24px_-12px_rgba(28,28,28,0.12)] transition-[transform,translate,opacity] ${
+          showBar
+            ? 'translate-y-0 opacity-100 duration-[var(--dur-ui)] ease-[var(--ease-out)]'
+            : 'translate-y-full motion-reduce:translate-y-0 opacity-0 pointer-events-none duration-[180ms] ease-[var(--ease-in)]'
+        } motion-reduce:duration-[120ms]`}
+      >
+        <div className="min-w-0 flex-grow">
+          <p className="text-[11px] text-[#6B6A62] truncate">{product.name}</p>
+          <p className="text-lg font-medium text-[#1C1C1C] tabular-nums leading-tight">{formattedPrice}</p>
+        </div>
+        <WishlistButton id={product.id} className="tap flex-shrink-0 rounded-full text-[#555]" />
+        <button
+          onClick={handleAdd}
+          disabled={isOutOfStock && !added}
+          className={`relative isolate overflow-hidden flex-shrink-0 h-12 px-5 rounded-xl text-xs font-semibold tracking-wider uppercase transition-[background-color,transform] duration-[var(--dur-fast)] ease-[var(--ease-out)] motion-safe:active:scale-[0.97] ${
+            !isOutOfStock || added ? 'bg-[#1C1C1C] text-white' : 'bg-[#F0EDE8] text-[#6B6A62] cursor-not-allowed'
+          }`}
+        >
+          {addedOverlay}
+          {addLabel('Sin stock')}
+        </button>
+      </div>
     </div>
   );
 };

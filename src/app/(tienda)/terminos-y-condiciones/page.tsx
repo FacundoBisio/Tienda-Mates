@@ -14,7 +14,7 @@ const LAST_UPDATED = '22 de abril de 2026';
 
 export default function TerminosPage() {
   return (
-    <div className="container mx-auto px-6 py-12 pt-32 max-w-4xl min-h-screen">
+    <div className="container mx-auto px-6 py-12 pt-32 max-w-4xl min-h-[100svh]">
       <h1 className="text-4xl font-bold text-[#3C503A] mb-2 border-b-2 border-orange-200 pb-4">
         Términos y Condiciones
       </h1>

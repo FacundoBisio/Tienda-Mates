@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export default function NotFound() {
   return (
     <div
-      className="min-h-screen flex items-center justify-center px-6 py-24"
+      className="min-h-[100svh] flex items-center justify-center px-6 py-24"
       style={{ background: 'linear-gradient(135deg, #1a2e19 0%, #2d4a2b 40%, #3C503A 100%)' }}
     >
       <div className="max-w-xl w-full text-center">

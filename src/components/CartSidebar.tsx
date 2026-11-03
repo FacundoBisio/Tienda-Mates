@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useCart } from '@/context/Cart';
 import { MateIcon } from './Icons';
 import { toast } from 'react-toastify';
+import { useSheetDrag } from '@/hooks/useSheetDrag';
 
 // Decisión del dueño: envío gratis desde este subtotal (coincide con la AnnouncementBar).
 const FREE_SHIPPING_FROM = 150_000;
@@ -40,6 +41,7 @@ const CartSidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void
   const noRef = useRef<HTMLButtonElement>(null);
   const [confirmClear, setConfirmClear] = useState(false);
   const [leaving, setLeaving] = useState<string[]>([]);
+  const drag = useSheetDrag(panelRef, onClose);
 
   // Un id por apertura del carrito / cambio de items: dos taps seguidos no crean dos pedidos
   const [orderId, setOrderId] = useState('');
@@ -79,6 +81,8 @@ const CartSidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void
     const panel = panelRef.current;
     if (!panel) return;
     panel.toggleAttribute('inert', !isOpen);
+    // La barra fija de la ficha se esconde con el carrito abierto (globals.css)
+    document.documentElement.toggleAttribute('data-cart-open', isOpen);
     if (!isOpen) {
       setConfirmClear(false);
       returnFocusRef.current?.focus({ preventScroll: true });
@@ -159,19 +163,28 @@ const CartSidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void
         }`}
       />
 
+      {/* < sm: bottom sheet de 92dvh que sube; ≥ sm: el panel lateral de siempre */}
       <div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         aria-hidden={!isOpen}
-        className={`fixed top-0 right-0 h-full w-full sm:w-[420px] bg-[#F5F0EA] z-50 flex flex-col shadow-2xl transition-[transform,opacity] ${
+        className={`cart-panel fixed z-50 inset-x-0 bottom-0 h-[92dvh] rounded-t-3xl overflow-hidden sm:overflow-visible sm:rounded-none sm:left-auto sm:top-0 sm:h-full sm:w-[420px] sm:pt-[env(safe-area-inset-top,0px)] bg-[#F5F0EA] flex flex-col shadow-2xl transition-[transform,opacity] ${
           isOpen
-            ? `translate-x-0 opacity-100 ${opened}`
-            : `translate-x-full motion-reduce:translate-x-0 motion-reduce:opacity-0 pointer-events-none ${closed}`
+            ? `translate-x-0 translate-y-0 opacity-100 ${opened}`
+            : `translate-y-full sm:translate-y-0 sm:translate-x-full motion-reduce:opacity-0 pointer-events-none ${closed}`
         }`}
       >
-        <div className="flex justify-between items-center pl-6 pr-3 py-3 bg-white border-b border-[#E8E3DC]">
+        {/* Handle: arrastrar hacia abajo cierra (sólo mobile) */}
+        <div
+          {...drag}
+          aria-hidden="true"
+          className="sm:hidden flex-shrink-0 h-7 flex items-center justify-center bg-white touch-none cursor-grab active:cursor-grabbing"
+        >
+          <span className="w-10 h-1 rounded-full bg-[#D9D3C9]" />
+        </div>
+        <div className="flex justify-between items-center pl-6 pr-3 pt-0 pb-3 sm:pt-3 bg-white border-b border-[#E8E3DC]">
           <h2 id={titleId} className="flex items-baseline gap-2.5">
             <span className="font-serif text-2xl text-[#1C1C1C]">Tu carrito</span>
             {units > 0 && (
@@ -184,7 +197,7 @@ const CartSidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void
             ref={closeRef}
             onClick={onClose}
             aria-label="Cerrar carrito"
-            className="w-11 h-11 rounded-full flex items-center justify-center text-[#6B6A62] hover:text-[#1C1C1C] hover:bg-[#F5F0EA] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#4C674A]"
+            className="tap w-11 h-11 rounded-full flex items-center justify-center text-[#6B6A62] hover:text-[#1C1C1C] hover:bg-[#F5F0EA] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#4C674A]"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -207,7 +220,7 @@ const CartSidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void
                   key={slug}
                   href={`/categoria/${slug}`}
                   onClick={onClose}
-                  className="min-h-[44px] px-4 inline-flex items-center rounded-full bg-white border border-[#E8E3DC] text-sm text-[#3C503A] hover:border-[#4C674A] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4C674A]"
+                  className="tap min-h-[44px] px-4 inline-flex items-center rounded-full bg-white border border-[#E8E3DC] text-sm text-[#3C503A] hover:border-[#4C674A] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4C674A]"
                 >
                   {label}
                 </Link>
@@ -277,7 +290,7 @@ const CartSidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void
                           <button
                             onClick={() => (item.quantity <= 1 ? leave(item.id) : updateQuantity(item.id, item.quantity - 1))}
                             aria-label={`Restar una unidad de ${item.name}`}
-                            className="w-11 h-11 flex items-center justify-center rounded-full text-[#1C1C1C] hover:bg-[#F5F0EA] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#4C674A]"
+                            className="tap w-11 h-11 flex items-center justify-center rounded-full text-[#1C1C1C] hover:bg-[#F5F0EA] active:bg-[#F5F0EA] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#4C674A]"
                           >
                             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden="true">
                               <path strokeLinecap="round" d="M5 12h14" />
@@ -301,7 +314,7 @@ const CartSidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void
                             onClick={() => updateQuantity(item.id, item.quantity + 1)}
                             disabled={atMax}
                             aria-label={`Sumar una unidad de ${item.name}`}
-                            className="w-11 h-11 flex items-center justify-center rounded-full text-[#1C1C1C] hover:bg-[#F5F0EA] transition-colors disabled:text-[#C5BFB3] disabled:hover:bg-transparent disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#4C674A]"
+                            className="tap w-11 h-11 flex items-center justify-center rounded-full text-[#1C1C1C] hover:bg-[#F5F0EA] active:bg-[#F5F0EA] transition-colors disabled:text-[#C5BFB3] disabled:hover:bg-transparent disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#4C674A]"
                           >
                             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden="true">
                               <path strokeLinecap="round" d="M12 5v14M5 12h14" />
@@ -311,7 +324,7 @@ const CartSidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void
                         <button
                           onClick={() => leave(item.id)}
                           aria-label={`Quitar ${item.name} del carrito`}
-                          className="w-11 h-11 -mr-2 flex items-center justify-center rounded-full text-[#6B6A62] hover:text-red-700 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#4C674A]"
+                          className="tap w-11 h-11 -mr-2 flex items-center justify-center rounded-full text-[#6B6A62] hover:text-red-700 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#4C674A]"
                         >
                           <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" strokeWidth={1.5} viewBox="0 0 24 24" aria-hidden="true">
                             <path strokeLinecap="round" strokeLinejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />

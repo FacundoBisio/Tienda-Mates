@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { dmSerif, dmSans } from '@/lib/fonts';
 import ViewTransitions from '@/components/ViewTransitions';
 import './globals.css';
@@ -48,6 +48,15 @@ export const metadata: Metadata = {
     apple: '/apple-icon.png',
   },
   manifest: '/manifest.json',
+};
+
+// El header de la tienda es verde (no hay dark mode): la barra de estado sigue ese color
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  interactiveWidget: 'resizes-content',
+  themeColor: '#3C503A',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

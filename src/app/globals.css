@@ -27,6 +27,37 @@ body {
 /* Scroll suave */
 html {
   scroll-behavior: smooth;
+  /* Mobile: sin flash gris al tocar (cada control tiene su :active) ni inflado de texto en landscape.
+     Sin overscroll-behavior:none: la tienda scrollea como documento y el pull-to-refresh suma. */
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Controles: tap inmediato (sin espera de doble-tap) y sin seleccionar el texto al mantener apretado */
+button, [role="button"], select, summary, .tap, .tap-lg {
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+a { touch-action: manipulation; }
+/* Imágenes que son controles: sin el menú de "guardar imagen" al mantener apretado */
+.tap-lg { -webkit-touch-callout: none; }
+
+/* iOS hace zoom en inputs < 16px y no vuelve: en touch, 16px mínimo (el admin no se toca) */
+@media (pointer: coarse) {
+  :where(input, textarea, select):not(.admin-root *) { font-size: 16px !important; }
+}
+
+/* Feedback al apoyar el dedo. `scale` (propiedad individual) compone con los transform de cada control. */
+.tap, .tap-lg {
+  transition: scale 120ms var(--ease-out), opacity 160ms var(--ease-out), color 160ms, background-color 160ms, border-color 160ms, transform var(--dur-ui) var(--ease-out);
+}
+.tap:active { scale: 0.97; opacity: 0.85; }
+.tap-lg:active { scale: 0.985; }
+@media (prefers-reduced-motion: reduce) {
+  .tap:active, .tap-lg:active { scale: none; }
+  .tap-lg:active { opacity: 0.9; }
 }
 
 /* Animaciones de entrada */
@@ -170,3 +201,110 @@ html {
   }
   .wish-on .wish-icon, .wish-off .wish-icon, .wish-on .wish-icon::after { animation: none; }
 }
+
+/* ── Mobile: header que se esconde al bajar (lo controla Header.tsx con html[data-header-hidden]) ── */
+@media (max-width: 767px) {
+  .site-top { transition: transform var(--dur-ui) var(--ease-out); }
+  /* La franja del notch queda: sólo sube el contenido del header. Con foco adentro (teclado) no se esconde. */
+  html[data-header-hidden] .site-top:not(:focus-within) { transform: translateY(calc(-100% + env(safe-area-inset-top, 0px))); }
+  .filter-sticky { transition: transform var(--dur-ui) var(--ease-out); }
+  html[data-header-hidden] .filter-sticky { transform: translateY(-6.25rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-top, .filter-sticky { transition: none; }
+}
+
+/* ── Menú mobile: el panel se descubre de arriba hacia abajo; los items entran escalonados (máx 8) ── */
+.mobile-menu {
+  clip-path: inset(0 0 100% 0);
+  visibility: hidden;
+  transition: clip-path 180ms var(--ease-in), visibility 0s 180ms;
+}
+.mobile-menu[data-open] {
+  clip-path: inset(0);
+  visibility: visible;
+  transition: clip-path 260ms var(--ease-out);
+}
+.mobile-menu .mm-item {
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 180ms var(--ease-in), transform 180ms var(--ease-in);
+}
+.mobile-menu[data-open] .mm-item {
+  opacity: 1;
+  transform: none;
+  transition: opacity 260ms var(--ease-out), transform 260ms var(--ease-out);
+  transition-delay: calc(40ms + min(var(--i, 0), 7) * 30ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobile-menu { clip-path: none; opacity: 0; transition: opacity 120ms ease-out, visibility 0s 120ms; }
+  .mobile-menu[data-open] { opacity: 1; transition: opacity 120ms ease-out; }
+  .mobile-menu .mm-item, .mobile-menu[data-open] .mm-item { opacity: 1; transform: none; transition: none; }
+}
+
+/* Hamburguesa → X: las tres líneas se transforman, no se cambia el SVG */
+.hamburger > span {
+  position: absolute; left: 0; right: 0; height: 2px; border-radius: 2px; background: currentColor;
+  transition: transform var(--dur-ui) var(--ease-out), opacity var(--dur-fast) var(--ease-out);
+}
+.hamburger > span:nth-child(1) { top: 0; }
+.hamburger > span:nth-child(2) { top: calc(50% - 1px); }
+.hamburger > span:nth-child(3) { bottom: 0; }
+.hamburger[data-open] > span:nth-child(1) { transform: translateY(5px) rotate(45deg); }
+.hamburger[data-open] > span:nth-child(2) { opacity: 0; transform: scaleX(0.3); }
+.hamburger[data-open] > span:nth-child(3) { transform: translateY(-5px) rotate(-45deg); }
+@media (prefers-reduced-motion: reduce) {
+  .hamburger > span { transition: opacity 120ms ease-out; }
+}
+
+/* ── Ficha de producto: barra fija inferior (sólo < md) ── */
+@media (max-width: 767px) {
+  /* El footer no queda tapado por la barra */
+  body:has(.sticky-cta) { padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px)); }
+  /* WhatsApp sube por encima de la barra mientras está visible */
+  html[data-sticky-cta] .wa-fab { translate: 0 -4.5rem; }
+}
+.wa-fab { transition-property: transform, opacity, translate; }
+/* Con el menú mobile abierto el botón flotante no debe tapar los links */
+html[data-menu-open] .wa-fab { opacity: 0; pointer-events: none; }
+html[data-cart-open] .sticky-cta { translate: 0 100%; }
+@media (prefers-reduced-motion: reduce) {
+  .wa-fab { transition-property: opacity; }
+}
+
+/* ── Bottom sheet (filtros de categoría): <dialog> que sube desde abajo ── */
+.bottom-sheet {
+  position: fixed; inset: auto 0 0 0; margin: 0; width: 100%; max-width: 100%; max-height: 88dvh;
+  overflow: hidden; border-radius: 24px 24px 0 0;
+  transform: translateY(100%);
+  transition: transform 220ms var(--ease-in);
+}
+.bottom-sheet[data-open] { transform: none; transition: transform var(--dur-panel) var(--ease-out); }
+.bottom-sheet::backdrop { background: rgb(0 0 0 / 0.4); opacity: 0; transition: opacity 220ms var(--ease-in); }
+.bottom-sheet[data-open]::backdrop { opacity: 1; transition: opacity var(--dur-panel) var(--ease-out); }
+
+/* Carrito: sheet abajo en mobile, panel lateral en ≥ sm; con reduced-motion sólo fundido */
+@media (prefers-reduced-motion: reduce) {
+  .bottom-sheet { transform: none; opacity: 0; transition: opacity 120ms ease-out; }
+  .bottom-sheet[data-open] { opacity: 1; }
+  .cart-panel { --tw-translate-x: 0; --tw-translate-y: 0; }
+}
+
+/* ── Chips con scroll horizontal (< sm): snap, sin scrollbar y bordes que se desvanecen ── */
+@media (max-width: 639px) {
+  .chips-scroll {
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 1.5rem;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 1.5rem, #000 calc(100% - 1.5rem), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 1.5rem, #000 calc(100% - 1.5rem), transparent);
+  }
+  .chips-scroll::-webkit-scrollbar { display: none; }
+  .chips-scroll > * { scroll-snap-align: start; flex-shrink: 0; }
+}
+
+/* ── Card → ficha: la imagen de la card viaja hasta la imagen principal ── */
+::view-transition-group(product-image),
+::view-transition-old(product-image),
+::view-transition-new(product-image) { animation-duration: 420ms; animation-timing-function: var(--ease-out); }
+::view-transition-old(product-image), ::view-transition-new(product-image) { height: 100%; object-fit: cover; }

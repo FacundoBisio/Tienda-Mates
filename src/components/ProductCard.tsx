@@ -2,7 +2,7 @@
 
 // src/components/ProductCard.tsx
 import React, { useMemo, useCallback, useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
+import TransitionLink from './TransitionLink';
 import Image from 'next/image';
 import { useCart } from '@/context/Cart';
 import WishlistButton from './WishlistButton';
@@ -47,31 +47,34 @@ const ProductCard = React.memo(({ product, priority = false }: { product: Produc
   const isOutOfStock = product.stock <= 0;
 
   return (
-    <div className="product-card group relative bg-white rounded-2xl flex flex-col h-full">
-      <Link href={productPath} className="block relative overflow-hidden rounded-t-2xl bg-[#4C674A]" style={{ aspectRatio: '1/1' }}>
-        <Image
-          src={getSafeImageUrl(product.image)}
-          alt={product.name}
-          fill
-          sizes="(max-width: 1024px) 50vw, 25vw"
-          priority={priority}
-          className="product-card-img object-cover"
-          onError={(e) => { e.currentTarget.srcset = '/Logo.png'; }}
-        />
-        {isOutOfStock && (
-          <div className="absolute inset-0 bg-black/45 flex items-center justify-center">
-            <span className="text-xs font-semibold tracking-widest uppercase text-white bg-black/50 px-3 py-1 rounded-full">Sin stock</span>
-          </div>
-        )}
-      </Link>
-      <WishlistButton id={product.id} className="absolute top-1 right-1 rounded-full text-white drop-shadow" />
+    <div data-vt-scope className="product-card group relative bg-white rounded-2xl flex flex-col h-full">
+      <TransitionLink href={productPath} className="tap-lg block relative overflow-hidden rounded-t-2xl bg-[#4C674A]" style={{ aspectRatio: '1/1' }}>
+        {/* Viaja a la imagen principal de la ficha (el nombre se asigna sólo en la card tocada) */}
+        <div data-vt="product-image" className="absolute inset-0 overflow-hidden rounded-t-2xl">
+          <Image
+            src={getSafeImageUrl(product.image)}
+            alt={product.name}
+            fill
+            sizes="(max-width: 1024px) 50vw, 25vw"
+            priority={priority}
+            className="product-card-img object-cover"
+            onError={(e) => { e.currentTarget.srcset = '/Logo.png'; }}
+          />
+          {isOutOfStock && (
+            <div className="absolute inset-0 bg-black/45 flex items-center justify-center">
+              <span className="text-xs font-semibold tracking-widest uppercase text-white bg-black/50 px-3 py-1 rounded-full">Sin stock</span>
+            </div>
+          )}
+        </div>
+      </TransitionLink>
+      <WishlistButton id={product.id} className="tap absolute top-1 right-1 rounded-full text-white drop-shadow" />
 
       <div className="p-3 sm:p-5 flex flex-col flex-grow">
-        <Link href={productPath}>
+        <TransitionLink href={productPath}>
           <h3 className="text-sm sm:text-[15px] font-medium text-[#1C1C1C] leading-snug hover:text-[#4C674A] transition-colors mb-1 line-clamp-2">
             {product.name}
           </h3>
-        </Link>
+        </TransitionLink>
 
         <div className="mt-auto pt-3 flex items-center justify-between gap-2">
           <p className="text-[14px] font-semibold text-[#1C1C1C]">{formattedPrice}</p>

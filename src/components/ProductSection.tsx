@@ -30,7 +30,7 @@ const ProductSection = () => (
           <TransitionLink
             key={slug}
             href={`/categoria/${slug}`}
-            className="relative overflow-hidden rounded-2xl h-36 md:h-52 group block"
+            className="tap-lg relative overflow-hidden rounded-2xl h-36 md:h-52 group block"
           >
             <Image
               src={meta.bg}
