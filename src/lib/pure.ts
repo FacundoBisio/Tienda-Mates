@@ -133,3 +133,15 @@ export const MAX_FEATURED = 6;
 
 // Un destacado oculto o sin stock no vende: la home no lo muestra.
 export const isShowable = (p: { hidden?: boolean; stock: number }) => !p.hidden && p.stock > 0;
+
+// Rutas de imagen viejas quedaron guardadas con formato Windows (C:\Users\...\public\images\... o public\images\...).
+// Las deja como "/images/..." (servible desde public/); URLs http(s)/blob/data pasan tal cual.
+export function cleanImagePath(path?: string | null): string {
+  const p = (path ?? '').trim().replace(/\\/g, '/');
+  if (!p) return '';
+  if (/^(https?:|blob:|data:)/.test(p)) return p;
+  const i = p.indexOf('/images/');
+  if (i !== -1) return p.slice(i);
+  if (p.startsWith('images/')) return `/${p}`;
+  return p.startsWith('/') ? p : `/${p}`;
+}

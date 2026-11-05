@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import type { FlatProduct } from './productsDb';
 import type { OrderCustomer } from '@/types';
+import { cleanImagePath } from './pure';
 
 export const TOP_KEYS = ['MATES', 'TERMOS', 'YERBAS', 'BOMBILLAS', 'ACCESORIOS', 'COMBOS'] as const;
 export type TopKey = (typeof TOP_KEYS)[number];
@@ -83,7 +84,7 @@ export function slugId(v: unknown, label = 'El id'): string {
 }
 
 export function imageUrl(v: unknown): string {
-  const t = str(v, 'La imagen', 500, 1);
+  const t = cleanImagePath(str(v, 'La imagen', 500, 1));
   // "//host" es una URL protocol-relative, no una ruta local
   const ok = t.startsWith('https://') || (t.startsWith('/') && !t.startsWith('//'));
   if (!ok) fail(400, 'La imagen tiene que ser una ruta que empiece con "/" o una URL https://');

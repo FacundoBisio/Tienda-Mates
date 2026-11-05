@@ -2,7 +2,7 @@ import { revalidatePath } from 'next/cache';
 import type { UpdateFilter } from 'mongodb';
 import { getDb } from './mongodb';
 import { HttpError, type TopKey } from './validate';
-import { MAX_FEATURED, isShowable } from './pure';
+import { MAX_FEATURED, cleanImagePath, isShowable } from './pure';
 import seedData from '@/data/productsData.json';
 import type { Product, ProductsData, Review } from '@/types';
 
@@ -15,10 +15,13 @@ const COL = 'products';
 
 export const isDupKey = (e: unknown) => (e as { code?: number })?.code === 11000;
 
-// Docs viejos tienen price string (hasta correr scripts/migrate-price.mjs): se normaliza al leer.
-export function normalize<T extends { price: unknown }>(p: T): T & { price: number } {
+// Docs viejos tienen price string (scripts/migrate-price.mjs) o rutas de imagen de Windows
+// (scripts/fix-image-paths.mjs): se normaliza al leer para que ningún componente reciba basura.
+export function normalize<T extends { price: unknown; image?: unknown }>(p: T): T & { price: number } {
   const n = Number(p.price);
-  return { ...p, price: Number.isFinite(n) ? n : 0 };
+  const out = { ...p, price: Number.isFinite(n) ? n : 0 };
+  if (typeof p.image === 'string') (out as { image?: string }).image = cleanImagePath(p.image);
+  return out;
 }
 
 function dedupe(flat: FlatProduct[]): FlatProduct[] {
