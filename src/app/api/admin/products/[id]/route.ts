@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { deleteProduct, getProduct, nextFeaturedRank, revalidateStore, updateProduct } from '@/lib/productsDb';
+import { deleteProduct, deleteUnusedBlobs, getProduct, nextFeaturedRank, revalidateStore, updateProduct } from '@/lib/productsDb';
 import { fail, productFields, readJson, route } from '@/lib/validate';
 
 type Ctx = { params: { id: string } };
@@ -24,8 +24,11 @@ export const PATCH = route<Ctx>(async (req, { params }) => {
   // Recién destacado → queda último; si ya lo era (el editor manda featured siempre) no se toca el orden.
   if (set.featured === true && !(await getProduct(params.id))?.featured) set.featuredRank = await nextFeaturedRank();
 
+  // Fotos que se reemplazan o quitan: se borran de Blob después de guardar
+  const before = set.image !== undefined || set.gallery !== undefined ? await getProduct(params.id) : null;
   const product = await updateProduct(params.id, set, unset);
   if (!product) fail(404, 'Producto no encontrado');
+  if (before) await deleteUnusedBlobs([before.image, ...(before.gallery ?? [])]);
   revalidateStore();
   return NextResponse.json({ product });
 });
@@ -34,7 +37,9 @@ export const PATCH = route<Ctx>(async (req, { params }) => {
 export const PUT = PATCH;
 
 export const DELETE = route<Ctx>(async (_req, { params }) => {
-  if (!(await deleteProduct(params.id))) fail(404, 'Producto no encontrado');
+  const product = await getProduct(params.id);
+  if (!product || !(await deleteProduct(params.id))) fail(404, 'Producto no encontrado');
+  await deleteUnusedBlobs([product.image, ...(product.gallery ?? [])]);
   revalidateStore();
   return NextResponse.json({ ok: true });
 });

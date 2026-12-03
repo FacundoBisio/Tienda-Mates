@@ -1,5 +1,6 @@
 import { revalidatePath } from 'next/cache';
 import type { UpdateFilter } from 'mongodb';
+import { del } from '@vercel/blob';
 import { getDb } from './mongodb';
 import { HttpError, type TopKey } from './validate';
 import { MAX_FEATURED, cleanImagePath, isShowable } from './pure';
@@ -185,6 +186,23 @@ export async function updateProduct(
     projection: { _id: 0 },
   });
   return p ? normalize(p) : null;
+}
+
+// Borra de Vercel Blob las fotos que ya no usa ningún producto (un duplicado puede compartir la misma URL).
+// No corta el guardado si Blob falla: en el peor caso queda una foto huérfana.
+export async function deleteUnusedBlobs(urls: (string | undefined)[]): Promise<void> {
+  const candidates = [...new Set(urls.filter((u): u is string => !!u && u.includes('.blob.vercel-storage.com/')))];
+  if (!candidates.length || !process.env.BLOB_READ_WRITE_TOKEN) return;
+  try {
+    const used = await (await productsCol())
+      .find({ $or: [{ image: { $in: candidates } }, { gallery: { $in: candidates } }] }, { projection: { _id: 0, image: 1, gallery: 1 } })
+      .toArray();
+    const inUse = new Set(used.flatMap((p) => [p.image, ...(p.gallery ?? [])]));
+    const orphans = candidates.filter((u) => !inUse.has(u));
+    if (orphans.length) await del(orphans);
+  } catch (e) {
+    console.warn('[blob] no se pudieron borrar fotos', e);
+  }
 }
 
 export async function deleteProduct(id: string): Promise<boolean> {

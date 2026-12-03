@@ -465,7 +465,7 @@ function Productos() {
       <ConfirmDialog
         open={toDelete !== null}
         title="¿Eliminar este producto?"
-        body={toDelete && <>Vas a borrar <strong className="text-ink">{toDelete.name}</strong> del catálogo, con sus reseñas. No se puede deshacer.</>}
+        body={toDelete && <>Vas a borrar <strong className="text-ink">{toDelete.name}</strong> del catálogo, con sus reseñas y sus fotos. No se puede deshacer.</>}
         confirmLabel="Eliminar producto"
         tone="danger"
         loading={deleting}

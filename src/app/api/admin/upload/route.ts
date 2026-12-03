@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { writeFile, mkdir } from 'fs/promises';
 import path from 'path';
-import { put } from '@vercel/blob';
+import { list, put } from '@vercel/blob';
 import { TOP_KEYS } from '@/lib/validate';
 
 export const runtime = 'nodejs';
@@ -69,9 +69,16 @@ export async function POST(req: NextRequest) {
 
   // En Vercel el disco es efímero: con token va a Blob; sin token (dev local) se escribe en public/
   if (process.env.BLOB_READ_WRITE_TOKEN) {
-    const blob = await put(`products/${subFolder || 'otros'}/${filename}`, buffer, {
+    // Nombre legible: torpedo-roma.webp, torpedo-roma-2.webp… (nunca se pisa uno existente:
+    // Blob cachea por URL y una foto reemplazada en la misma URL podría seguir viéndose vieja)
+    const dir = `products/${subFolder || 'otros'}/`;
+    const { blobs } = await list({ prefix: dir + baseName, limit: 1000 });
+    const taken = new Set(blobs.map((b) => b.pathname));
+    let name = filename;
+    for (let n = 2; taken.has(dir + name); n++) name = `${baseName}-${n}.${ext}`;
+    const blob = await put(dir + name, buffer, {
       access: 'public',
-      addRandomSuffix: true,
+      addRandomSuffix: false,
       contentType: kind.mime,
     });
     return NextResponse.json({ path: blob.url }, { status: 201 });
