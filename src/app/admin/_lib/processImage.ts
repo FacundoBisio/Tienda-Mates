@@ -6,6 +6,7 @@ export type Bg = 'original' | string; // 'original' o un color CSS (#ffffff)
 export type ProcessOptions = {
   bg: Bg;
   logo: boolean;
+  fill?: number; // con fondo quitado: cuánto del cuadro ocupa el producto (0.6–0.95)
   onStep?: (step: 'fondo' | 'optimizando') => void;
 };
 
@@ -34,7 +35,40 @@ function loadLogo(): Promise<ImageBitmap> {
   return logoPromise;
 }
 
-export async function processImage(file: File, { bg, logo, onStep }: ProcessOptions): Promise<File> {
+// Caja del producto: píxeles no transparentes después de quitar el fondo (se mide en una copia chica, es rápido)
+export function subjectBox(alpha: Uint8ClampedArray, width: number, height: number, threshold = 20) {
+  let minX = width, minY = height, maxX = -1, maxY = -1;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (alpha[(y * width + x) * 4 + 3] > threshold) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+  return maxX < 0 ? null : { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 };
+}
+
+function measureSubject(img: ImageBitmap) {
+  const k = Math.min(1, 400 / Math.max(img.width, img.height));
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(img.width * k));
+  c.height = Math.max(1, Math.round(img.height * k));
+  const x = c.getContext('2d', { willReadFrequently: true })!;
+  x.drawImage(img, 0, 0, c.width, c.height);
+  const box = subjectBox(x.getImageData(0, 0, c.width, c.height).data, c.width, c.height);
+  // margen de 1 px de la copia chica para no comerse el borde del producto
+  return box && {
+    x: Math.max(0, (box.x - 1) / k),
+    y: Math.max(0, (box.y - 1) / k),
+    w: Math.min(img.width, (box.w + 2) / k),
+    h: Math.min(img.height, (box.h + 2) / k),
+  };
+}
+
+export async function processImage(file: File, { bg, logo, fill = 0.8, onStep }: ProcessOptions): Promise<File> {
   let source: Blob = file;
   if (bg !== 'original') {
     onStep?.('fondo');
@@ -55,10 +89,14 @@ export async function processImage(file: File, { bg, logo, onStep }: ProcessOpti
     throw new Error('No se pudo leer la imagen. Si es HEIC (iPhone), exportala como JPG primero.');
   }
 
-  // Salida cuadrada como las cards de la tienda (así el logo no queda recortado):
-  // con fondo de color el producto entra entero centrado; con "Original" se recorta al centro.
+  // Salida cuadrada como las cards de la tienda (así el logo no queda recortado).
+  // Con fondo quitado: se recorta solo alrededor del producto y se centra ocupando `fill` del cuadro.
+  // Con "Original": recorte cuadrado al centro.
   const fit = bg !== 'original';
-  const side = fit ? Math.max(img.width, img.height) : Math.min(img.width, img.height);
+  const box = fit
+    ? measureSubject(img) ?? { x: 0, y: 0, w: img.width, h: img.height }
+    : (() => { const s = Math.min(img.width, img.height); return { x: (img.width - s) / 2, y: (img.height - s) / 2, w: s, h: s }; })();
+  const side = fit ? Math.max(box.w, box.h) / Math.min(0.95, Math.max(0.5, fill)) : box.w;
   const scale = Math.min(1, MAX_SIDE / side);
   const w = Math.round(side * scale);
   const h = w;
@@ -70,9 +108,9 @@ export async function processImage(file: File, { bg, logo, onStep }: ProcessOpti
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
   }
-  const dw = img.width * scale;
-  const dh = img.height * scale;
-  ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+  const dw = box.w * scale;
+  const dh = box.h * scale;
+  ctx.drawImage(img, box.x, box.y, box.w, box.h, (w - dw) / 2, (h - dh) / 2, dw, dh);
   img.close();
 
   if (logo) {
