@@ -3,11 +3,12 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import {
-  ArrowRight, ClipboardList, Download, ExternalLink, MessageSquareText, Percent, Plus, CircleCheck,
+  ArrowRight, Bell, ClipboardList, Download, ExternalLink, MessageSquareText, Percent, Plus, CircleCheck,
 } from 'lucide-react';
 import type { Order, Review, StoreSettings } from '@/types';
 import type { FlatProduct } from '@/lib/productsDb';
-import { api } from '../_lib/api';
+import { api, notify } from '../_lib/api';
+import { waLink } from '@/lib/pure';
 import { MAX_FEATURED } from '@/lib/pure';
 import { useIsoLayoutEffect } from '@/lib/viewTransition';
 import { formatARS, formatDate, stockState } from '../_lib/format';
@@ -39,6 +40,7 @@ export default function ResumenPage() {
   const settings = useLoad<{ settings: StoreSettings }>('/api/admin/settings');
   const reviews = useLoad<{ reviews: Review[] }>('/api/admin/reviews?status=pending');
   const featured = useLoad<FeaturedState>('/api/admin/featured');
+  const waitlist = useLoad<{ groups: WaitGroup[] }>('/api/admin/waitlist');
 
   const threshold = settings.data?.settings.lowStockThreshold ?? 2;
 
@@ -76,6 +78,7 @@ export default function ResumenPage() {
 
       <div className="space-y-6">
         <PendingWork orders={orders} reviews={reviews} />
+        <Waitlist waitlist={waitlist} />
 
         <div className="grid gap-6 lg:grid-cols-[3fr_2fr] lg:items-start">
           <Inventory products={products} threshold={threshold} />
@@ -160,6 +163,75 @@ function PendingWork({
           <ArrowRight className="ml-auto w-4 h-4 text-muted" aria-hidden />
         </Link>
       )}
+    </Panel>
+  );
+}
+
+/* ── Avisame cuando vuelva ─────────────────────────────── */
+
+type WaitGroup = { productId: string; name: string; href: string; stock: number; phones: string[] };
+
+function Waitlist({ waitlist }: { waitlist: Loaded<{ groups: WaitGroup[] }> }) {
+  const [busy, setBusy] = useState('');
+  const groups = waitlist.data?.groups ?? [];
+  if (!groups.length) return null; // sin interesados (o error de carga): no ocupa lugar
+
+  async function clear(productId: string) {
+    setBusy(productId);
+    try {
+      await api(`/api/admin/waitlist?productId=${encodeURIComponent(productId)}`, { method: 'DELETE' });
+      notify.ok('Lista borrada');
+      waitlist.reload();
+    } catch (e) {
+      notify.error(e);
+    } finally {
+      setBusy('');
+    }
+  }
+
+  return (
+    <Panel>
+      <div className="p-4 md:p-6">
+        <div className="flex items-start gap-3">
+          <Bell className="mt-1 w-6 h-6 shrink-0 text-brand-dark" aria-hidden />
+          <div className="min-w-0 flex-1">
+            <h2 className="text-[15px] font-semibold text-ink">Esperan que vuelva</h2>
+            <p className="mt-0.5 text-[13px] text-muted">Clientes que pidieron aviso en productos sin stock. Cuando repongas, tocá cada número para escribirles.</p>
+            <ul className="mt-4 space-y-3">
+              {groups.map((g) => {
+                const msg = encodeURIComponent(`¡Hola! Te escribimos de FFMates: volvió a entrar ${g.name}. https://tienda-mates.vercel.app/producto/${g.href}`);
+                return (
+                  <li key={g.productId} className="rounded-lg border border-line p-3">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <span className="font-medium text-ink">{g.name}</span>
+                      <span className={cn('text-[13px]', g.stock > 0 ? 'text-success' : 'text-muted')}>
+                        {g.stock > 0 ? `Ya hay stock (${g.stock})` : 'Sin stock'}
+                      </span>
+                      <Button size="sm" variant="ghost" className="ml-auto" loading={busy === g.productId} disabled={!!busy} onClick={() => clear(g.productId)}>
+                        Ya avisé, borrar lista
+                      </Button>
+                    </div>
+                    <ul className="mt-2 flex flex-wrap gap-2">
+                      {g.phones.map((p) => (
+                        <li key={p}>
+                          <a
+                            href={`${waLink(p)}?text=${msg}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex min-h-[44px] items-center rounded-lg border border-line px-3 text-sm text-brand-dark hover:border-brand hover:bg-cream"
+                          >
+                            {p}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </div>
+      </div>
     </Panel>
   );
 }

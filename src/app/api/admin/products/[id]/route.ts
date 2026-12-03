@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { deleteProduct, deleteUnusedBlobs, getProduct, nextFeaturedRank, revalidateStore, updateProduct } from '@/lib/productsDb';
 import { fail, productFields, readJson, route } from '@/lib/validate';
+import { notifyRestock } from '@/lib/waitlistDb';
 
 type Ctx = { params: { id: string } };
 
@@ -25,10 +26,12 @@ export const PATCH = route<Ctx>(async (req, { params }) => {
   if (set.featured === true && !(await getProduct(params.id))?.featured) set.featuredRank = await nextFeaturedRank();
 
   // Fotos que se reemplazan o quitan: se borran de Blob después de guardar
-  const before = set.image !== undefined || set.gallery !== undefined ? await getProduct(params.id) : null;
+  const before = set.image !== undefined || set.gallery !== undefined || set.stock !== undefined ? await getProduct(params.id) : null;
   const product = await updateProduct(params.id, set, unset);
   if (!product) fail(404, 'Producto no encontrado');
-  if (before) await deleteUnusedBlobs([before.image, ...(before.gallery ?? [])]);
+  if (before && (set.image !== undefined || set.gallery !== undefined)) await deleteUnusedBlobs([before.image, ...(before.gallery ?? [])]);
+  // Volvió a tener stock: aviso al dueño con la lista de "Avisame cuando vuelva"
+  if (before && before.stock <= 0 && product.stock > 0) await notifyRestock(product);
   revalidateStore();
   return NextResponse.json({ product });
 });

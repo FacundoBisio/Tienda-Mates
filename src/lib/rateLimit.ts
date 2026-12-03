@@ -4,6 +4,7 @@ import { Redis } from '@upstash/redis';
 const RULES = {
   login: { max: 5, windowMs: 15 * 60 * 1000, window: '15 m' },
   order: { max: 10, windowMs: 10 * 60 * 1000, window: '10 m' },
+  waitlist: { max: 5, windowMs: 10 * 60 * 1000, window: '10 m' },
 } as const;
 type Kind = keyof typeof RULES;
 

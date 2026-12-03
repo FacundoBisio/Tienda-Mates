@@ -3,7 +3,7 @@ import { sendOrderEmail } from '@/lib/email';
 import { ordersCol } from '@/lib/ordersDb';
 import { isDupKey, normalize, productsCol } from '@/lib/productsDb';
 import { clientIp, limit } from '@/lib/rateLimit';
-import { fail, int, readJson, route, slugId } from '@/lib/validate';
+import { fail, int, orderCustomer, readJson, route, slugId } from '@/lib/validate';
 import type { Order, OrderItem } from '@/types';
 
 const ORDER_ID_RE = /^FF-[A-Z0-9]{6}$/;
@@ -21,6 +21,13 @@ export const POST = route(async (req) => {
   if (typeof body.id !== 'string' || !ORDER_ID_RE.test(body.id)) fail(400, 'Id de pedido inválido');
   const id = body.id;
   if (!Array.isArray(body.items) || !body.items.length || body.items.length > 30) fail(400, 'El pedido tiene que tener entre 1 y 30 productos');
+
+  // Sin customer: carritos abiertos antes de este cambio (se aceptan igual)
+  const customer = body.customer === undefined ? {} : orderCustomer(body.customer);
+  if (body.customer !== undefined && (!customer.name || !customer.delivery || (customer.delivery === 'envio' && !customer.city))) {
+    fail(400, 'Completá tu nombre, la forma de entrega y la localidad');
+  }
+  delete customer.phone; // el teléfono lo da WhatsApp
 
   const qty = new Map<string, number>();
   for (const raw of body.items as unknown[]) {
@@ -52,6 +59,7 @@ export const POST = route(async (req) => {
     total: Math.round(items.reduce((s, i) => s + i.price * i.quantity, 0) * 100) / 100,
     status: 'pendiente',
     stockApplied: false,
+    ...(Object.keys(customer).length > 0 && { customer }),
     createdAt: now,
     updatedAt: now,
   };

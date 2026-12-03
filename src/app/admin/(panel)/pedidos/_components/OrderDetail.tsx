@@ -192,6 +192,11 @@ export default function OrderDetail({
 
             <section className="space-y-3">
               <h3 className="text-[15px] font-semibold text-ink">Cliente</h3>
+              {order.customer?.delivery && (
+                <p className="text-sm text-ink">
+                  {order.customer.delivery === 'retiro' ? 'Retira en persona' : `Envío a ${order.customer.city ?? '—'}`}
+                </p>
+              )}
               <div className="grid gap-3 sm:grid-cols-2">
                 <Input label="Nombre" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoComplete="off" />
                 <Input label="Teléfono" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={30} autoComplete="off" />
@@ -199,7 +204,7 @@ export default function OrderDetail({
               <div className="flex flex-wrap items-center gap-3">
                 <Button
                   size="sm"
-                  onClick={() => patch({ customer: { name: name.trim(), phone: phone.trim() } }, 'customer')}
+                  onClick={() => patch({ customer: { ...order.customer, name: name.trim(), phone: phone.trim() } }, 'customer')}
                   loading={busy === 'customer'}
                   disabled={!!busy || (name.trim() === (order.customer?.name ?? '') && phone.trim() === (order.customer?.phone ?? ''))}
                 >

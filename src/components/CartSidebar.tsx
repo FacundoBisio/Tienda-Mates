@@ -43,6 +43,24 @@ const CartSidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void
   const [leaving, setLeaving] = useState<string[]>([]);
   const drag = useSheetDrag(panelRef, onClose);
 
+  // Datos para el pedido; se recuerdan en este navegador para la próxima compra
+  const [buyer, setBuyer] = useState({ name: '', city: '', delivery: '' as '' | 'envio' | 'retiro' });
+  const [showErrors, setShowErrors] = useState(false);
+  const nameRef = useRef<HTMLInputElement>(null);
+  const cityRef = useRef<HTMLInputElement>(null);
+  const deliveryRef = useRef<HTMLFieldSetElement>(null);
+  useEffect(() => {
+    try { setBuyer((b) => ({ ...b, ...JSON.parse(localStorage.getItem('ff-checkout') ?? '{}') })); } catch { /* dato viejo o roto */ }
+  }, []);
+  const setField = (k: keyof typeof buyer, v: string) => setBuyer((b) => {
+    const next = { ...b, [k]: v };
+    try { localStorage.setItem('ff-checkout', JSON.stringify(next)); } catch { /* modo privado */ }
+    return next;
+  });
+  const missingName = !buyer.name.trim();
+  const missingDelivery = !buyer.delivery;
+  const missingCity = buyer.delivery !== 'retiro' && !buyer.city.trim();
+
   // Un id por apertura del carrito / cambio de items: dos taps seguidos no crean dos pedidos
   const [orderId, setOrderId] = useState('');
   useEffect(() => {
@@ -52,13 +70,22 @@ const CartSidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void
 
   // Registra el pedido sin await ni preventDefault: el link a WhatsApp navega aunque esto falle
   // (en iOS, abrir una pestaña después de un await queda bloqueado).
-  const registerOrder = () => {
+  const registerOrder = (e: React.MouseEvent) => {
+    if (missingName || missingDelivery || missingCity) {
+      e.preventDefault();
+      setShowErrors(true);
+      if (missingName) nameRef.current?.focus();
+      else if (missingDelivery) deliveryRef.current?.querySelector('input')?.focus();
+      else cityRef.current?.focus();
+      return;
+    }
     if (!orderId) return;
+    const customer = { name: buyer.name.trim(), delivery: buyer.delivery, ...(buyer.delivery === 'envio' && { city: buyer.city.trim() }) };
     fetch('/api/orders', {
       method: 'POST',
       keepalive: true,
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: orderId, items: cartItems.map((i) => ({ id: i.id, quantity: i.quantity })) }),
+      body: JSON.stringify({ id: orderId, customer, items: cartItems.map((i) => ({ id: i.id, quantity: i.quantity })) }),
     }).catch(() => {});
   };
 
@@ -72,8 +99,9 @@ const CartSidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void
     .map((item) => `${item.name} x${item.quantity} - $${(Number(item.price) * item.quantity).toLocaleString('es-AR')}`)
     .join('\n');
 
+  const entrega = buyer.delivery === 'retiro' ? 'Retiro en persona' : `Envío a ${buyer.city.trim()}`;
   const urlWa = `https://wa.me/5493513662570?text=${encodeURIComponent(
-    `Hola FF.Mates! Quiero hacer el siguiente pedido${orderId ? ` (Pedido ${orderId})` : ''}:\n\n${mensajeWa}\n\nTotal: $${total.toLocaleString('es-AR')}`
+    `Hola FF.Mates! Soy ${buyer.name.trim()} y quiero hacer el siguiente pedido${orderId ? ` (Pedido ${orderId})` : ''}:\n\n${mensajeWa}\n\nTotal: $${total.toLocaleString('es-AR')}\nEntrega: ${entrega}`
   )}`;
 
   // Apertura/cierre: inert, foco, scroll lock del body y stagger de items
@@ -353,6 +381,59 @@ const CartSidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void
                   <dd aria-live="polite" className="font-serif text-2xl text-[#1C1C1C] tabular-nums">{money(total)}</dd>
                 </div>
               </dl>
+
+              <div className="mt-4 space-y-3">
+                <div>
+                  <label htmlFor={`${titleId}-name`} className="block text-xs font-medium text-[#1C1C1C] mb-1">Tu nombre</label>
+                  <input
+                    ref={nameRef}
+                    id={`${titleId}-name`}
+                    value={buyer.name}
+                    onChange={(e) => setField('name', e.target.value)}
+                    autoComplete="name"
+                    maxLength={80}
+                    aria-invalid={showErrors && missingName}
+                    className="w-full h-11 px-3 rounded-xl border border-[#E8E3DC] bg-[#FAF8F5] text-base sm:text-sm text-[#1C1C1C] focus:outline-none focus:border-[#4C674A] aria-[invalid=true]:border-red-700"
+                  />
+                </div>
+                <fieldset ref={deliveryRef} aria-invalid={showErrors && missingDelivery}>
+                  <legend className="block text-xs font-medium text-[#1C1C1C] mb-1">Entrega</legend>
+                  <div className="grid grid-cols-2 gap-2">
+                    {([['envio', 'Envío'], ['retiro', 'Retiro en persona']] as const).map(([v, label]) => (
+                      <label
+                        key={v}
+                        className={`h-11 flex items-center justify-center rounded-xl border text-sm cursor-pointer transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[#4C674A] ${
+                          buyer.delivery === v ? 'border-[#4C674A] bg-[#EEF3ED] text-[#3C503A] font-medium' : showErrors && missingDelivery ? 'border-red-700 text-[#1C1C1C]' : 'border-[#E8E3DC] text-[#1C1C1C]'
+                        }`}
+                      >
+                        <input type="radio" name={`${titleId}-delivery`} value={v} checked={buyer.delivery === v} onChange={() => setField('delivery', v)} className="sr-only" />
+                        {label}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+                {buyer.delivery !== 'retiro' && (
+                  <div>
+                    <label htmlFor={`${titleId}-city`} className="block text-xs font-medium text-[#1C1C1C] mb-1">Localidad</label>
+                    <input
+                      ref={cityRef}
+                      id={`${titleId}-city`}
+                      value={buyer.city}
+                      onChange={(e) => setField('city', e.target.value)}
+                      autoComplete="address-level2"
+                      maxLength={60}
+                      placeholder="Ej: Córdoba Capital"
+                      aria-invalid={showErrors && missingCity}
+                      className="w-full h-11 px-3 rounded-xl border border-[#E8E3DC] bg-[#FAF8F5] text-base sm:text-sm text-[#1C1C1C] placeholder:text-[#A8A399] focus:outline-none focus:border-[#4C674A] aria-[invalid=true]:border-red-700"
+                    />
+                  </div>
+                )}
+                {showErrors && (missingName || missingDelivery || missingCity) && (
+                  <p role="alert" className="text-xs text-red-700">
+                    Completá {[missingName && 'tu nombre', missingDelivery && 'la entrega', !missingDelivery && missingCity && 'la localidad'].filter(Boolean).join(' y ')} para armar el pedido.
+                  </p>
+                )}
+              </div>
 
               <a
                 href={urlWa}

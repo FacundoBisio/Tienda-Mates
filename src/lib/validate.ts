@@ -139,6 +139,13 @@ export function productFields(body: Record<string, unknown>, partial: boolean): 
 }
 
 const PHONE_RE = /^[0-9 +()-]*$/;
+export const DELIVERY = ['envio', 'retiro'] as const;
+
+export function phone(v: unknown, label = 'El teléfono'): string {
+  const t = str(v, label, 30, 1);
+  if (!PHONE_RE.test(t)) fail(400, `${label} sólo puede tener números, espacios, +, - y paréntesis`);
+  return t;
+}
 
 // Datos del cliente en pedidos cargados a mano; los campos vacíos se omiten.
 export function orderCustomer(v: unknown): OrderCustomer {
@@ -147,8 +154,11 @@ export function orderCustomer(v: unknown): OrderCustomer {
   const out: OrderCustomer = {};
   const name = raw.name === undefined || raw.name === null ? '' : str(raw.name, 'El nombre del cliente', 80);
   const phone = raw.phone === undefined || raw.phone === null ? '' : str(raw.phone, 'El teléfono', 30);
+  const city = raw.city === undefined || raw.city === null ? '' : str(raw.city, 'La localidad', 60);
   if (!PHONE_RE.test(phone)) fail(400, 'El teléfono sólo puede tener números, espacios, +, - y paréntesis');
   if (name) out.name = name;
   if (phone) out.phone = phone;
+  if (city) out.city = city;
+  if (raw.delivery !== undefined && raw.delivery !== null && raw.delivery !== '') out.delivery = oneOf(raw.delivery, 'La forma de entrega', DELIVERY);
   return out;
 }

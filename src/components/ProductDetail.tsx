@@ -21,6 +21,69 @@ type Props = {
   ratingAvg: number;  // promedio de reseñas aprobadas (0 si no hay)
 };
 
+/** Producto agotado: deja su WhatsApp y el dueño le avisa cuando vuelve. */
+function BackInStock({ productId }: { productId: string }) {
+  const [phone, setPhone] = useState('');
+  const [state, setState] = useState<'idle' | 'sending' | 'done'>('idle');
+  const [error, setError] = useState('');
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (phone.replace(/\D/g, '').length < 8) { setError('Poné tu número con característica, ej: 351 555 1234'); return; }
+    setState('sending');
+    setError('');
+    try {
+      const res = await fetch('/api/waitlist', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ productId, phone }),
+      });
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? 'No se pudo guardar');
+      setState('done');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo guardar');
+      setState('idle');
+    }
+  }
+
+  if (state === 'done') {
+    return (
+      <p role="status" className="mt-3 p-4 rounded-2xl bg-[#EEF3ED] text-sm text-[#3C503A]">
+        ¡Listo! Te escribimos por WhatsApp cuando vuelva.
+      </p>
+    );
+  }
+  return (
+    <form onSubmit={submit} className="mt-3 p-4 rounded-2xl border border-[#E8E3DC] bg-white">
+      <label htmlFor="waitlist-phone" className="block text-sm font-medium text-[#1C1C1C]">Avisame cuando vuelva</label>
+      <p className="text-xs text-[#6B6A62] mt-0.5">Dejá tu WhatsApp y te escribimos apenas entre.</p>
+      <div className="mt-3 flex gap-2">
+        <input
+          id="waitlist-phone"
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          maxLength={30}
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          placeholder="351 555 1234"
+          aria-invalid={!!error}
+          aria-describedby={error ? 'waitlist-error' : undefined}
+          className="min-w-0 flex-1 h-11 px-3 rounded-xl border border-[#E8E3DC] bg-[#FAF8F5] text-base sm:text-sm focus:outline-none focus:border-[#4C674A] aria-[invalid=true]:border-red-700"
+        />
+        <button
+          type="submit"
+          disabled={state === 'sending'}
+          className="h-11 px-4 rounded-xl bg-[#3C503A] hover:bg-[#2d4a2b] text-white text-sm font-medium disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4C674A]"
+        >
+          {state === 'sending' ? 'Guardando…' : 'Avisame'}
+        </button>
+      </div>
+      {error && <p id="waitlist-error" role="alert" className="mt-2 text-xs text-red-700">{error}</p>}
+    </form>
+  );
+}
+
 const Stars = ({ value, className = 'w-4 h-4' }: { value: number; className?: string }) => (
   <span className="inline-flex text-[#C8963E]" aria-hidden="true">
     {[1, 2, 3, 4, 5].map(i => (
@@ -260,6 +323,7 @@ const ProductDetail = ({ product, categorySlug, categoryLabel, related, lowStock
               {addLabel('Sin stock disponible')}
             </button>
             <span className="sr-only" aria-live="polite">{added ? `${product.name} agregado al carrito` : ''}</span>
+            {product.stock <= 0 && <BackInStock productId={product.id} />}
 
             <a
               href={`https://wa.me/5493513662570?text=${encodeURIComponent(`Hola FFMates! Me interesa el producto: ${product.name} (${formattedPrice}). ¿Tienen disponibilidad?`)}`}

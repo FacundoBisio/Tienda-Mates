@@ -41,6 +41,8 @@ export interface OrderItem {
 export interface OrderCustomer {
   name?: string;
   phone?: string;
+  city?: string;                    // localidad (la carga el cliente en el carrito)
+  delivery?: 'envio' | 'retiro';
 }
 
 export interface Order {
