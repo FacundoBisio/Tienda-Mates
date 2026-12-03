@@ -188,7 +188,7 @@ export async function updateProduct(
   return p ? normalize(p) : null;
 }
 
-// Borra de Vercel Blob las fotos que ya no usa ningún producto (un duplicado puede compartir la misma URL).
+// Borra de Vercel Blob las fotos que ya no usa ningún producto ni pedido (un duplicado puede compartir la misma URL).
 // No corta el guardado si Blob falla: en el peor caso queda una foto huérfana.
 export async function deleteUnusedBlobs(urls: (string | undefined)[]): Promise<void> {
   const candidates = [...new Set(urls.filter((u): u is string => !!u && u.includes('.blob.vercel-storage.com/')))];
@@ -197,7 +197,9 @@ export async function deleteUnusedBlobs(urls: (string | undefined)[]): Promise<v
     const used = await (await productsCol())
       .find({ $or: [{ image: { $in: candidates } }, { gallery: { $in: candidates } }] }, { projection: { _id: 0, image: 1, gallery: 1 } })
       .toArray();
-    const inUse = new Set(used.flatMap((p) => [p.image, ...(p.gallery ?? [])]));
+    // Los pedidos guardan la foto de cada item: si un pedido la usa, no se borra
+    const ordered = await (await getDb()).collection('orders').distinct('items.image', { 'items.image': { $in: candidates } });
+    const inUse = new Set([...used.flatMap((p) => [p.image, ...(p.gallery ?? [])]), ...ordered]);
     const orphans = candidates.filter((u) => !inUse.has(u));
     if (orphans.length) await del(orphans);
   } catch (e) {
