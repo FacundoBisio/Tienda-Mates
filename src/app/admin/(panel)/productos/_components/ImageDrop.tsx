@@ -49,16 +49,16 @@ const BG_OPTIONS = [
 
 /** Fondo y logo para las fotos nuevas. Se recuerda en el navegador. */
 export function usePhotoOpts() {
-  const [opts, setOpts] = useState<PhotoOpts>({ bg: 'original', logo: true, fill: 0.8, frame: 'auto' });
+  const [opts, setOpts] = useState<PhotoOpts>({ bg: 'original', logo: true, fill: 0.8, frame: 'original' });
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem('admin-photo-opts') ?? 'null');
-      if (saved && typeof saved.bg === 'string' && typeof saved.logo === 'boolean') setOpts({ fill: 0.8, frame: 'auto', ...saved });
+      if (saved && typeof saved.bg === 'string' && typeof saved.logo === 'boolean') setOpts({ fill: 0.8, ...saved, frame: saved.v === 2 ? saved.frame : 'original' }); // v2: el encuadre guardado antes era siempre "centrar"
     } catch { /* sin preferencias guardadas */ }
   }, []);
   const update = (o: PhotoOpts) => {
     setOpts(o);
-    localStorage.setItem('admin-photo-opts', JSON.stringify(o));
+    localStorage.setItem('admin-photo-opts', JSON.stringify({ ...o, v: 2 }));
   };
   return [opts, update] as const;
 }

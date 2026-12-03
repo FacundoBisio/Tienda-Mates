@@ -71,6 +71,10 @@ function measureSubject(img: ImageBitmap) {
     h: Math.min(img.height, (box.h + 2) / k),
     // Toca el borde (p. ej. el brazo que sostiene el mate entra de costado): recentrar dejaría la mano en el medio
     cut: touchesEdge(box, c.width, c.height),
+    left: box.x <= 1,
+    right: box.x + box.w >= c.width - 1,
+    top: box.y <= 1,
+    bottom: box.y + box.h >= c.height - 1,
   };
 }
 
@@ -96,14 +100,32 @@ export async function processImage(file: File, { bg, logo, fill = 0.8, frame = '
   }
 
   // Salida cuadrada como las cards de la tienda (así el logo no queda recortado).
-  // Con fondo quitado: se recorta solo alrededor del producto y se centra ocupando `fill` del cuadro.
-  // Con "Original", encuadre "como la foto" o un producto cortado por el borde: recorte cuadrado al centro.
-  const subject = bg !== 'original' && frame === 'auto' ? measureSubject(img) : null;
-  const fit = !!subject && !subject.cut;
-  const box = fit
-    ? subject
-    : (() => { const s = Math.min(img.width, img.height); return { x: (img.width - s) / 2, y: (img.height - s) / 2, w: s, h: s }; })();
-  const side = fit ? Math.max(box.w, box.h) / Math.min(0.95, Math.max(0.5, fill)) : box.w;
+  // - Fondo "Original": recorte cuadrado al centro (no hay color para completar).
+  // - "Centrar el producto" con el producto suelto: recorte alrededor del producto, ocupando `fill` del cuadro.
+  // - "Como la foto", o el producto toca el borde (mano/brazo): la foto entera sin recortar; lo que falta para el
+  //   cuadrado se completa con el color, pegando la foto al borde por donde entra el brazo.
+  const subject = bg !== 'original' ? measureSubject(img) : null;
+  let box = { x: 0, y: 0, w: img.width, h: img.height };
+  let side: number;
+  let ox: number; // posición de la foto dentro del cuadro (en px de la foto original)
+  let oy: number;
+  if (!subject) {
+    side = Math.min(img.width, img.height);
+    if (bg === 'original') box = { x: (img.width - side) / 2, y: (img.height - side) / 2, w: side, h: side };
+    else side = Math.max(img.width, img.height);
+    ox = (side - box.w) / 2;
+    oy = (side - box.h) / 2;
+  } else if (frame === 'auto' && !subject.cut) {
+    box = subject;
+    side = Math.max(box.w, box.h) / Math.min(0.95, Math.max(0.5, fill));
+    ox = (side - box.w) / 2;
+    oy = (side - box.h) / 2;
+  } else {
+    side = Math.max(img.width, img.height);
+    const anchor = (start: boolean, end: boolean, free: number) => (start && !end ? 0 : end && !start ? free : free / 2);
+    ox = anchor(subject.left, subject.right, side - img.width);
+    oy = anchor(subject.top, subject.bottom, side - img.height);
+  }
   const scale = Math.min(1, MAX_SIDE / side);
   const w = Math.round(side * scale);
   const h = w;
@@ -115,9 +137,7 @@ export async function processImage(file: File, { bg, logo, fill = 0.8, frame = '
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
   }
-  const dw = box.w * scale;
-  const dh = box.h * scale;
-  ctx.drawImage(img, box.x, box.y, box.w, box.h, (w - dw) / 2, (h - dh) / 2, dw, dh);
+  ctx.drawImage(img, box.x, box.y, box.w, box.h, ox * scale, oy * scale, box.w * scale, box.h * scale);
   img.close();
 
   if (logo) {
