@@ -55,18 +55,24 @@ export async function processImage(file: File, { bg, logo, onStep }: ProcessOpti
     throw new Error('No se pudo leer la imagen. Si es HEIC (iPhone), exportala como JPG primero.');
   }
 
-  const scale = Math.min(1, MAX_SIDE / Math.max(img.width, img.height));
-  const w = Math.round(img.width * scale);
-  const h = Math.round(img.height * scale);
+  // Salida cuadrada como las cards de la tienda (así el logo no queda recortado):
+  // con fondo de color el producto entra entero centrado; con "Original" se recorta al centro.
+  const fit = bg !== 'original';
+  const side = fit ? Math.max(img.width, img.height) : Math.min(img.width, img.height);
+  const scale = Math.min(1, MAX_SIDE / side);
+  const w = Math.round(side * scale);
+  const h = w;
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext('2d')!;
-  if (bg !== 'original') {
+  if (fit) {
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
   }
-  ctx.drawImage(img, 0, 0, w, h);
+  const dw = img.width * scale;
+  const dh = img.height * scale;
+  ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
   img.close();
 
   if (logo) {
