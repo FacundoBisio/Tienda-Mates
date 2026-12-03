@@ -42,6 +42,7 @@ export async function processAndUpload(file: File, opts: PhotoOpts, meta: Upload
 
 const BG_OPTIONS = [
   { value: 'original', label: 'Original' },
+  { value: '#4C674A', label: 'Verde marca' }, // mismo verde del fondo de las fotos en la tienda
   { value: '#ffffff', label: 'Blanco' },
   { value: '#f5efe6', label: 'Crema' },
 ];
