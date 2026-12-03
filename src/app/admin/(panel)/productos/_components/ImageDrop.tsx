@@ -5,15 +5,112 @@ import Image from 'next/image';
 import { ImagePlus, Loader2, RefreshCw, Trash2 } from 'lucide-react';
 import { api, notify } from '@/app/admin/_lib/api';
 import { Button, cn, Input } from '@/app/admin/_components/ui';
+import { processImage, type ProcessOptions } from '@/app/admin/_lib/processImage';
 import { imageSrc } from './Thumb';
 
-const TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
-const MAX = 4 * 1024 * 1024;
+export const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+// La foto se achica en el navegador antes de subir, así que se aceptan fotos grandes del celular
+const MAX = 25 * 1024 * 1024;
+
+export type PhotoOpts = Pick<ProcessOptions, 'bg' | 'logo'>;
+export type UploadMeta = { topKey: string; subKey?: string; productName: string };
+type Step = 'fondo' | 'optimizando' | 'subiendo';
+export const STEP_LABEL: Record<Step, string> = {
+  fondo: 'Quitando el fondo… (la primera vez tarda más)',
+  optimizando: 'Optimizando…',
+  subiendo: 'Subiendo imagen…',
+};
+
+export function checkFile(file: File): string | null {
+  if (!TYPES.includes(file.type)) return 'Formato no soportado. Usá JPG, PNG o WebP (si es HEIC de iPhone, exportala como JPG).';
+  if (file.size > MAX) return `La imagen pesa ${(file.size / 1024 / 1024).toFixed(1)} MB. El máximo es 25 MB.`;
+  return null;
+}
+
+/** Procesa (fondo + logo + webp) y sube. Devuelve la ruta guardada. */
+export async function processAndUpload(file: File, opts: PhotoOpts, meta: UploadMeta, onStep: (s: Step) => void): Promise<string> {
+  const out = await processImage(file, { ...opts, onStep });
+  onStep('subiendo');
+  const fd = new FormData();
+  fd.append('file', out);
+  fd.append('topKey', meta.topKey);
+  if (meta.subKey) fd.append('subKey', meta.subKey);
+  if (meta.productName.trim()) fd.append('productName', meta.productName.trim());
+  const { path } = await api<{ path: string }>('/api/admin/upload', { method: 'POST', body: fd });
+  return path;
+}
+
+const BG_OPTIONS = [
+  { value: 'original', label: 'Original' },
+  { value: '#ffffff', label: 'Blanco' },
+  { value: '#f5efe6', label: 'Crema' },
+];
+
+/** Fondo y logo para las fotos nuevas. Se recuerda en el navegador. */
+export function usePhotoOpts() {
+  const [opts, setOpts] = useState<PhotoOpts>({ bg: 'original', logo: true });
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('admin-photo-opts') ?? 'null');
+      if (saved && typeof saved.bg === 'string' && typeof saved.logo === 'boolean') setOpts(saved);
+    } catch { /* sin preferencias guardadas */ }
+  }, []);
+  const update = (o: PhotoOpts) => {
+    setOpts(o);
+    localStorage.setItem('admin-photo-opts', JSON.stringify(o));
+  };
+  return [opts, update] as const;
+}
+
+export function PhotoOptions({ value, onChange }: { value: PhotoOpts; onChange: (o: PhotoOpts) => void }) {
+  const custom = !BG_OPTIONS.some((o) => o.value === value.bg);
+  return (
+    <fieldset className="rounded-lg border border-line bg-cream px-3 py-2.5">
+      <legend className="px-1 text-[13px] font-medium text-ink">Fotos nuevas</legend>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-[13px] text-muted">Fondo:</span>
+        {BG_OPTIONS.map((o) => (
+          <button
+            key={o.value}
+            type="button"
+            aria-pressed={value.bg === o.value}
+            onClick={() => onChange({ ...value, bg: o.value })}
+            className={cn(
+              'flex min-h-9 items-center gap-1.5 rounded-md border px-2.5 text-[13px]',
+              value.bg === o.value ? 'border-brand bg-brand-wash text-ink' : 'border-line bg-white text-muted hover:border-brand',
+            )}
+          >
+            {o.value !== 'original' && <span className="h-3.5 w-3.5 rounded-full border border-line" style={{ background: o.value }} aria-hidden />}
+            {o.label}
+          </button>
+        ))}
+        <label className={cn(
+          'flex min-h-9 cursor-pointer items-center gap-1.5 rounded-md border px-2.5 text-[13px]',
+          custom ? 'border-brand bg-brand-wash text-ink' : 'border-line bg-white text-muted hover:border-brand',
+        )}>
+          <input
+            type="color"
+            className="h-4 w-4 cursor-pointer border-0 bg-transparent p-0"
+            value={custom ? value.bg : '#d9e4d4'}
+            onChange={(e) => onChange({ ...value, bg: e.target.value })}
+          />
+          Otro color
+        </label>
+      </div>
+      <label className="mt-2 flex min-h-9 cursor-pointer items-center gap-2 text-[13px] text-ink">
+        <input type="checkbox" className="h-4 w-4 accent-brand-dark" checked={value.logo} onChange={(e) => onChange({ ...value, logo: e.target.checked })} />
+        Agregar el logo abajo a la derecha
+      </label>
+      <p className="mt-1 text-[12px] text-muted">Se achican y se pasan a WebP solas. Cambiar el fondo usa IA en tu navegador.</p>
+    </fieldset>
+  );
+}
 
 /** Imagen del producto: arrastrar, elegir archivo o pegar URL/ruta. Sube al instante con preview local. */
 export function ImageDrop({
-  value, onChange, onBusyChange, topKey, subKey, productName, error,
+  value, onChange, onBusyChange, topKey, subKey, productName, error, opts,
 }: {
+  opts: PhotoOpts;
   value: string;
   onChange: (path: string) => void;
   onBusyChange: (busy: boolean) => void;
@@ -24,7 +121,8 @@ export function ImageDrop({
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(null);
-  const [uploading, setUploading] = useState(false);
+  const [step, setStep] = useState<Step | null>(null);
+  const uploading = step !== null;
   const [dragging, setDragging] = useState(false);
   const [localError, setLocalError] = useState('');
 
@@ -33,26 +131,22 @@ export function ImageDrop({
 
   async function upload(file: File) {
     setLocalError('');
-    if (!TYPES.includes(file.type)) return setLocalError('Formato no soportado. Usá JPG, PNG, WebP o GIF.');
-    if (file.size > MAX) return setLocalError(`La imagen pesa ${(file.size / 1024 / 1024).toFixed(1)} MB. El máximo es 4 MB.`);
+    const bad = checkFile(file);
+    if (bad) return setLocalError(bad);
 
     setPreview(URL.createObjectURL(file));
-    setUploading(true);
+    setStep('optimizando');
     onBusyChange(true);
     try {
-      const fd = new FormData();
-      fd.append('file', file);
-      fd.append('topKey', topKey);
-      if (subKey) fd.append('subKey', subKey);
-      if (productName.trim()) fd.append('productName', productName.trim());
-      const { path } = await api<{ path: string }>('/api/admin/upload', { method: 'POST', body: fd });
+      const path = await processAndUpload(file, opts, { topKey, subKey, productName }, setStep);
+      setPreview(null);
       onChange(path);
     } catch (e) {
       setPreview(null);
       setLocalError(e instanceof Error ? e.message : 'No se pudo subir la imagen.');
       notify.error(e);
     } finally {
-      setUploading(false);
+      setStep(null);
       onBusyChange(false);
     }
   }
@@ -62,7 +156,7 @@ export function ImageDrop({
 
   return (
     <div>
-      <p className="block text-[13px] font-medium text-ink mb-1.5">Imagen</p>
+      <p className="block text-[13px] font-medium text-ink mb-1.5">Foto de portada</p>
       <input
         ref={fileRef}
         type="file"
@@ -88,7 +182,7 @@ export function ImageDrop({
             )}
           </div>
           <div className="flex flex-col gap-2">
-            <p className="text-[13px] text-muted" aria-live="polite">{uploading ? 'Subiendo imagen…' : 'Imagen lista'}</p>
+            <p className="text-[13px] text-muted" aria-live="polite">{step ? STEP_LABEL[step] : 'Imagen lista'}</p>
             <Button size="sm" onClick={() => fileRef.current?.click()} disabled={uploading}>
               <RefreshCw className="w-4 h-4" aria-hidden /> Reemplazar
             </Button>
@@ -118,7 +212,7 @@ export function ImageDrop({
         >
           <ImagePlus className="w-6 h-6 text-brand" aria-hidden />
           <span className="text-sm font-medium text-ink">Arrastrá una imagen o tocá para elegirla</span>
-          <span className="text-[13px] text-muted">JPG, PNG, WebP o GIF, hasta 4 MB</span>
+          <span className="text-[13px] text-muted">JPG, PNG o WebP, hasta 25 MB</span>
         </button>
       )}
 

@@ -6,6 +6,8 @@ import { CraftIcon, TruckIcon, ChatIcon } from '@/components/Icons';
 import TransitionLink from '@/components/TransitionLink';
 import type { Metadata } from 'next';
 import { getFeatured } from '@/lib/productsDb';
+import { getOffers } from '@/lib/storeQueries';
+import ProductCard from '@/components/ProductCard';
 
 // Estática con ISR: los destacados vienen de la DB y el admin la invalida al editar productos
 export const revalidate = 60;
@@ -49,7 +51,7 @@ const Hero = () => (
       </svg>
       {/* Una sola imagen: mitad derecha en desktop, pantalla completa en mobile (máscara en globals.css) */}
       <div className="hero-media">
-        <Image src="/images/mates/imperiales/ImperialConBase.jpeg" alt="" fill sizes="(min-width: 768px) 50vw, 100vw" className="object-cover object-center" priority />
+        <Image src="/images/mates/imperiales/ImperialConBase.webp" alt="" fill sizes="(min-width: 768px) 50vw, 100vw" className="object-cover object-center" priority />
       </div>
     </div>
 
@@ -82,6 +84,30 @@ const Hero = () => (
     </div>
   </section>
 );
+
+// ── Ofertas (sólo si hay alguna activa) ─────────────────────────
+const Ofertas = async () => {
+  const { items, title } = await getOffers();
+  if (!items.length) return null;
+  return (
+    <section id="ofertas" className="py-20 px-6 bg-white">
+      <div className="max-w-7xl mx-auto">
+        <div className="reveal flex flex-wrap items-end justify-between gap-4 mb-10">
+          <div>
+            <p className="text-xs tracking-[0.25em] uppercase text-[#B42318] font-semibold mb-3">Hasta agotar stock</p>
+            <h2 className="text-4xl md:text-5xl font-normal text-[#1C1C1C] font-serif">{title}</h2>
+          </div>
+          <TransitionLink href="/ofertas" className="tap text-xs font-semibold tracking-widest uppercase text-[#1C1C1C] hover:text-[#4C674A] transition-colors">
+            Ver todas ({items.length}) →
+          </TransitionLink>
+        </div>
+        <div className="reveal grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {items.slice(0, 4).map((p) => <ProductCard key={p.id} product={p} />)}
+        </div>
+      </div>
+    </section>
+  );
+};
 
 // ── Productos Destacados ─────────────────────────────────────────
 const ProductosDestacados = async () => {
@@ -271,6 +297,7 @@ export default function Home() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(orgSchema) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }} />
       <Hero />
+      <Ofertas />
       <ProductosDestacados />
       <ProductSection />
       <SobreNosotros />

@@ -3,7 +3,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { ChevronLeft, ChevronRight, Eye, EyeOff, Package, Percent, Plus, Search, SearchX, Star, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Eye, EyeOff, Package, Percent, Plus, Search, SearchX, Star, Tag, X } from 'lucide-react';
 import type { StoreSettings } from '@/types';
 import type { FlatProduct } from '@/lib/productsDb';
 import { api, notify, useSlashFocus } from '../../_lib/api';
@@ -432,6 +432,12 @@ function Productos() {
                 className={bulkBtn}
               >
                 <Percent className="w-4 h-4" aria-hidden /> Ajustar precios
+              </Link>
+              <Link
+                href={`/admin/productos/precios?accion=oferta&ids=${Array.from(selected).map(encodeURIComponent).join(',')}`}
+                className={bulkBtn}
+              >
+                <Tag className="w-4 h-4" aria-hidden /> Poner en oferta
               </Link>
               <button type="button" className={bulkBtn} onClick={() => setSelected(new Set())}>
                 <X className="w-4 h-4" aria-hidden /> Deseleccionar

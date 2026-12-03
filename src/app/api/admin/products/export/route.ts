@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 export const GET = route(async () => {
   const products = (await getAllFlat()).sort((a, b) => a._topKey.localeCompare(b._topKey) || a.name.localeCompare(b.name));
   const rows = products.map((p) => [
-    p.id, p.name, p.price, p.stock, p._topKey, p._subKey ?? '', p.description ?? '', p.image, !!p.hidden, !!p.featured,
+    p.id, p.name, p.price, p.stock, p._topKey, p._subKey ?? '', p.description ?? '', p.image, !!p.hidden, !!p.featured, (p.gallery ?? []).join('|'), p.compareAtPrice ?? '', p.saleLabel ?? '',
   ]);
   // BOM para que Excel abra bien los acentos
   const csv = '﻿' + toCsv([HEADER, ...rows]);

@@ -14,7 +14,7 @@ export default function AdminLoginPage() {
       {/* Panel de marca: foto real del producto con el verde de la tienda encima */}
       <aside className="on-dark [view-transition-name:admin-brand] relative isolate overflow-hidden bg-brand-night text-brand-mist h-[38svh] min-h-[260px] lg:h-auto">
         <Image
-          src="/images/mates/imperiales/ImperialConBase.jpeg"
+          src="/images/mates/imperiales/ImperialConBase.webp"
           alt=""
           fill
           priority

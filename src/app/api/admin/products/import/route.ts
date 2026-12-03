@@ -6,7 +6,7 @@ import { fail, HttpError, productFields, readJson, route, slugId, type ProductSe
 const REQUIRED = ['id', 'name', 'price', 'stock', 'category'];
 const MAX_ROWS = 2000;
 
-type Row = { line: number; id: string; set: ProductSet; unsetSub: boolean };
+type Row = { line: number; id: string; set: ProductSet; unsetSub: boolean; unsetSale: boolean };
 
 export const POST = route(async (req) => {
   const body = await readJson(req);
@@ -56,6 +56,16 @@ export const POST = route(async (req) => {
       // Imagen vacía: en una actualización no se toca; en un alta es obligatoria (lo valida productFields)
       const image = get('image');
       if (image) fields.image = image;
+      // Fotos extra separadas por "|"; columna ausente = no se toca
+      const gallery = get('gallery');
+      if (gallery !== undefined) fields.gallery = gallery.split('|').map((s) => s.trim()).filter(Boolean);
+      // Oferta: columna vacía = sin oferta; ausente = no se toca
+      const before = get('compareatprice');
+      if (before !== undefined) {
+        if (before && !/^\d+(\.\d{1,2})?$/.test(before)) fail(400, `Precio anterior inválido "${before}"`);
+        fields.compareAtPrice = before ? Number(before) : null;
+        fields.saleLabel = get('salelabel') ?? '';
+      }
       for (const k of ['hidden', 'featured'] as const) {
         const v = get(k);
         if (v === undefined) continue;
@@ -64,8 +74,8 @@ export const POST = route(async (req) => {
         fields[k] = b;
       }
 
-      const { set, unsetSub } = productFields(fields, !isNew);
-      rows.push({ line, id, set, unsetSub });
+      const { set, unsetSub, unsetSale } = productFields(fields, !isNew);
+      rows.push({ line, id, set, unsetSub, unsetSale });
     } catch (e) {
       if (!(e instanceof HttpError)) throw e;
       errors.push({ line, error: e.message });
@@ -91,7 +101,12 @@ export const POST = route(async (req) => {
           update: {
             $set: r.set,
             $setOnInsert: { href: r.id },
-            ...(r.unsetSub ? { $unset: { _subKey: '' as const } } : {}),
+            ...(r.unsetSub || r.unsetSale ? {
+              $unset: {
+                ...(r.unsetSub ? { _subKey: '' as const } : {}),
+                ...(r.unsetSale ? { compareAtPrice: '' as const, saleLabel: '' as const } : {}),
+              },
+            } : {}),
           },
           upsert: true,
         },

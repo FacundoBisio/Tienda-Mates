@@ -93,7 +93,17 @@ export function parseCsvBool(v: string): boolean | null {
   return null;
 }
 
-export const CSV_HEADER = ['id', 'name', 'price', 'stock', 'category', 'subcategory', 'description', 'image', 'hidden', 'featured'];
+// Oferta visible sólo si el precio anterior es mayor al actual
+export function saleInfo(p: { price: number; compareAtPrice?: number; saleLabel?: string }) {
+  const before = Number(p.compareAtPrice);
+  const price = Number(p.price);
+  if (!(before > price) || !(price >= 0)) return null;
+  return { before, pct: Math.round((1 - price / before) * 100), label: p.saleLabel || 'Oferta' };
+}
+
+export const MAX_GALLERY = 8; // fotos extra por producto
+
+export const CSV_HEADER = ['id', 'name', 'price', 'stock', 'category', 'subcategory', 'description', 'image', 'hidden', 'featured', 'gallery', 'compareAtPrice', 'saleLabel'];
 
 export type OrderLineInput = { id: string; quantity: number; price?: number };
 

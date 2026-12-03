@@ -12,8 +12,11 @@ export interface Review {
 export interface Product {
   id: string;
   name: string;
+  compareAtPrice?: number; // oferta: precio anterior (se muestra tachado si es mayor que price)
+  saleLabel?: string;    // oferta: motivo ("Liquidación", "Hot Sale"…)
   price: number;         // en Mongo puede quedar string hasta correr scripts/migrate-price.mjs; productsDb normaliza al leer
   image: string;
+  gallery?: string[];    // fotos extra (la portada es image)
   href: string;
   description?: string;
   stock: number;

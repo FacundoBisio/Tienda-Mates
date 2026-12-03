@@ -245,6 +245,9 @@ export default function Header({ onCartOpen }: { onCartOpen: () => void }) {
             </li>
 
             <li>
+              <Link href="/ofertas" className={`${textColor} opacity-75 ${hoverColor} hover:opacity-100 transition-[color,opacity] ${focusRing}`}>Ofertas</Link>
+            </li>
+            <li>
               <a href="/#contacto" className={`${textColor} opacity-75 ${hoverColor} hover:opacity-100 transition-[color,opacity] ${focusRing}`}>Contacto</a>
             </li>
           </ul>
@@ -371,7 +374,7 @@ export default function Header({ onCartOpen }: { onCartOpen: () => void }) {
               ))}
             </div>
             <div className="mt-6">
-              {[['/#inicio', 'Inicio'], ['/#nosotros', 'Nosotros'], ['/#contacto', 'Contacto']].map(([href, label], i) => (
+              {[['/#inicio', 'Inicio'], ['/ofertas', 'Ofertas'], ['/#nosotros', 'Nosotros'], ['/#contacto', 'Contacto']].map(([href, label], i) => (
                 <a
                   key={label}
                   href={href}

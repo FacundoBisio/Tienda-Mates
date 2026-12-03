@@ -5,14 +5,15 @@ import type { FlatProduct } from '@/lib/productsDb';
 import { api, ApiError, notify } from '@/app/admin/_lib/api';
 import { CATEGORY_KEYS, CATEGORY_LABELS, slugify } from '@/app/admin/_lib/format';
 import { Button, Dialog, Input, Kbd, Select, Textarea } from '@/app/admin/_components/ui';
-import { ImageDrop } from './ImageDrop';
+import { ImageDrop, PhotoOptions, usePhotoOpts } from './ImageDrop';
+import { GalleryDrop } from './GalleryDrop';
 
 const DESC_MAX = 2000;
 const ID_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 type Form = {
   name: string; id: string; topKey: string; subKey: string; price: string; stock: string;
-  description: string; image: string; published: boolean; featured: boolean;
+  description: string; image: string; gallery: string[]; compareAtPrice: string; saleLabel: string; published: boolean; featured: boolean;
 };
 type Errors = Partial<Record<keyof Form, string>>;
 
@@ -26,6 +27,9 @@ function toForm(p: FlatProduct | null, subs: string[]): Form {
     stock: p ? String(p.stock) : '',
     description: p?.description ?? '',
     image: p?.image ?? '',
+    gallery: p?.gallery ?? [],
+    compareAtPrice: p?.compareAtPrice ? String(p.compareAtPrice) : '',
+    saleLabel: p?.saleLabel ?? '',
     published: p ? !p.hidden : true,
     featured: p?.featured ?? false,
   };
@@ -44,6 +48,10 @@ function validate(f: Form, isNew: boolean, ids: Set<string>): Errors {
   if (f.price.trim() === '' || !Number.isFinite(price) || price < 0) e.price = 'Poné un precio desde $0.';
   const stock = Number(f.stock);
   if (f.stock.trim() === '' || !Number.isInteger(stock) || stock < 0) e.stock = 'El stock tiene que ser un número entero desde 0.';
+  if (f.compareAtPrice.trim() !== '') {
+    const before = Number(f.compareAtPrice);
+    if (!Number.isFinite(before) || before <= price) e.compareAtPrice = 'Tiene que ser mayor al precio actual (o dejalo vacío).';
+  }
   if (f.description.length > DESC_MAX) e.description = `Máximo ${DESC_MAX} caracteres.`;
   return e;
 }
@@ -63,7 +71,10 @@ export function ProductEditor({
   const [errors, setErrors] = useState<Errors>({});
   const [idTouched, setIdTouched] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState(false);
+  const [coverBusy, setCoverBusy] = useState(false);
+  const [galleryBusy, setGalleryBusy] = useState(false);
+  const uploading = coverBusy || galleryBusy;
+  const [photoOpts, setPhotoOpts] = usePhotoOpts();
 
   function set<K extends keyof Form>(k: K, v: Form[K]) {
     setForm((f) => {
@@ -87,6 +98,9 @@ export function ProductEditor({
       stock: Number(form.stock),
       description: form.description.trim(),
       image: form.image.trim(),
+      gallery: form.gallery,
+      compareAtPrice: form.compareAtPrice.trim() === '' ? null : Number(form.compareAtPrice),
+      saleLabel: form.saleLabel.trim(),
       _topKey: form.topKey,
       _subKey: form.topKey === 'MATES' ? form.subKey : undefined,
       hidden: !form.published,
@@ -174,6 +188,28 @@ export function ProductEditor({
           <Input label="Stock" type="number" inputMode="numeric" min={0} step={1} value={form.stock} onChange={(e) => set('stock', e.target.value)} error={errors.stock} />
         </div>
 
+        <div className="grid grid-cols-2 gap-3">
+          <Input
+            label="Precio antes (oferta)"
+            hint="Opcional. Se muestra tachado."
+            type="number"
+            inputMode="decimal"
+            min={0}
+            value={form.compareAtPrice}
+            onChange={(e) => set('compareAtPrice', e.target.value)}
+            error={errors.compareAtPrice}
+          />
+          <Input
+            label="Motivo"
+            hint="Ej.: Liquidación"
+            placeholder="Oferta"
+            maxLength={30}
+            value={form.saleLabel}
+            onChange={(e) => set('saleLabel', e.target.value)}
+            disabled={form.compareAtPrice.trim() === ''}
+          />
+        </div>
+
         <div>
           <Textarea
             label="Descripción"
@@ -187,14 +223,31 @@ export function ProductEditor({
           </p>
         </div>
 
+        <PhotoOptions value={photoOpts} onChange={setPhotoOpts} />
+
         <ImageDrop
           value={form.image}
           onChange={(v) => set('image', v)}
-          onBusyChange={setUploading}
+          onBusyChange={setCoverBusy}
           topKey={form.topKey}
           subKey={form.topKey === 'MATES' ? form.subKey : undefined}
           productName={form.name}
           error={errors.image}
+          opts={photoOpts}
+        />
+
+        <GalleryDrop
+          value={form.gallery}
+          onChange={(v) => setForm((f) => ({ ...f, gallery: v }))}
+          onMakeCover={(src) => setForm((f) => ({
+            ...f,
+            image: src,
+            // la portada anterior pasa al lugar de la elegida
+            gallery: f.image ? f.gallery.map((g) => (g === src ? f.image : g)) : f.gallery.filter((g) => g !== src),
+          }))}
+          onBusyChange={setGalleryBusy}
+          opts={photoOpts}
+          meta={{ topKey: form.topKey, subKey: form.topKey === 'MATES' ? form.subKey : undefined, productName: form.name }}
         />
 
         <fieldset className="space-y-1">

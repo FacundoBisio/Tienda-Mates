@@ -7,6 +7,7 @@ import Image from 'next/image';
 import { useCart } from '@/context/Cart';
 import WishlistButton from './WishlistButton';
 import type { Product } from '@/types';
+import { saleInfo } from '@/lib/pure';
 
 /* ─── Función sanitizadora de imágenes para evitar crashes en Next.js ─── */
 const getSafeImageUrl = (path: string) => {
@@ -45,6 +46,7 @@ const ProductCard = React.memo(({ product, priority = false }: { product: Produc
 
   const productPath = `/producto/${product.href || product.id}`;
   const isOutOfStock = product.stock <= 0;
+  const sale = saleInfo(product);
 
   return (
     <div data-vt-scope className="product-card group relative bg-white rounded-2xl flex flex-col h-full">
@@ -60,6 +62,11 @@ const ProductCard = React.memo(({ product, priority = false }: { product: Produc
             className="product-card-img object-cover"
             onError={(e) => { e.currentTarget.srcset = '/Logo.png'; }}
           />
+          {sale && !isOutOfStock && (
+            <span className="absolute top-2 left-2 rounded-full bg-[#B42318] px-2.5 py-1 text-[10px] sm:text-[11px] font-semibold uppercase tracking-wide text-white">
+              {sale.label} −{sale.pct}%
+            </span>
+          )}
           {isOutOfStock && (
             <div className="absolute inset-0 bg-black/45 flex items-center justify-center">
               <span className="text-xs font-semibold tracking-widest uppercase text-white bg-black/50 px-3 py-1 rounded-full">Sin stock</span>
@@ -77,7 +84,10 @@ const ProductCard = React.memo(({ product, priority = false }: { product: Produc
         </TransitionLink>
 
         <div className="mt-auto pt-3 flex items-center justify-between gap-2">
-          <p className="text-[14px] font-semibold text-[#1C1C1C]">{formattedPrice}</p>
+          <p className="flex flex-wrap items-baseline gap-x-1.5 text-[14px] font-semibold text-[#1C1C1C]">
+            {sale && <del className="text-[12px] font-normal text-[#6B6A62]"><span className="sr-only">Antes </span>${sale.before.toLocaleString('es-AR', { maximumFractionDigits: 2 })}</del>}
+            <span className={sale ? 'text-[#B42318]' : ''}>{sale && <span className="sr-only">Ahora </span>}{formattedPrice}</span>
+          </p>
           {isOutOfStock && <span className="text-[11px] text-[#B42318] font-medium">Agotado</span>}
         </div>
 

@@ -32,7 +32,7 @@
         "id": "camionero-cincelado-premium",
         "name": "Camionero Cincelado premium",
         "price": "25000",
-        "image": "/images/mates/camioneros/CamioneroCinceladoPremium.jpeg",
+        "image": "/images/mates/camioneros/CamioneroCinceladoPremium.webp",
         "href": "camionero-cincelado-premium",
         "description": "Mate premium con interior de calabaza gruesa. Forrado en cuero vacuno y adornado con una espectacular virola de alpaca cincelada a mano por orfebres.",
         "stock": 2
@@ -61,7 +61,7 @@
         "id": "imperial-algarrobo1",
         "name": "Imperial Algarrobo De Acero",
         "price": "25500",
-        "image": "/images/mates/imperiales/ImperialAlgarrobo1.jpeg",
+        "image": "/images/mates/imperiales/ImperialAlgarrobo1.webp",
         "href": "imperial-algarrobo1",
         "description": "Mate Imperial con interior de madera de algarrobo macizo. Virola lisa de acero inoxidable. No requiere curado largo y da un sabor amaderado desde el primer mate.",
         "stock": 2
@@ -70,7 +70,7 @@
         "id": "imperial-algarrobo3",
         "name": "Imperial Algarrobo Laqueado",
         "price": "27500",
-        "image": "/images/mates/imperiales/ImperialAlgarrobo3.jpeg",
+        "image": "/images/mates/imperiales/ImperialAlgarrobo3.webp",
         "href": "imperial-algarrobo3",
         "description": "Mate Imperial con interior de madera de algarrobo. Tratamiento exterior laqueado que lo hace muy resistente, de fácil mantenimiento y con un brillo elegante.",
         "stock": 2
@@ -79,7 +79,7 @@
         "id": "imperial-algarrobo-flores",
         "name": "Imperial Algarrobo Con Flores",
         "price": "27500",
-        "image": "/images/mates/imperiales/ImperialAlgarroboFlores.jpeg",
+        "image": "/images/mates/imperiales/ImperialAlgarroboFlores.webp",
         "href": "imperial-algarrobo-flores",
         "description": "Mate Imperial de madera de algarrobo macizo. Se destaca por sus impresionantes apliques y virola con detalles florales labrados a mano.",
         "stock": 2
@@ -88,7 +88,7 @@
         "id": "imperial-algarrobo2",
         "name": "Imperial Cincelado Algarrobo",
         "price": "27500",
-        "image": "/images/mates/imperiales/ImperialAlgarrobo2.jpeg",
+        "image": "/images/mates/imperiales/ImperialAlgarrobo2.webp",
         "href": "imperial-algarrobo2",
         "description": "Mate Imperial con interior de madera de algarrobo estacionada y una hermosa virola finamente cincelada. Ideal para disfrutar el sabor natural de la madera.",
         "stock": 2
@@ -97,7 +97,7 @@
         "id": "imperial-cincelado-algarrobo",
         "name": "Imperial Cincelado Algarrobo",
         "price": "27500",
-        "image": "/images/mates/imperiales/ImperialCinceladoAlgarrobo.jpeg",
+        "image": "/images/mates/imperiales/ImperialCinceladoAlgarrobo.webp",
         "href": "imperial-cincelado-algarrobo",
         "description": "Mate Imperial que combina la calidez y sabor del interior de madera de algarrobo con el arte orfebre de una virola de alpaca cincelada a mano.",
         "stock": 2
@@ -106,7 +106,7 @@
         "id": "imperial-bicolor",
         "name": "Imperial Bicolor",
         "price": "35400",
-        "image": "/images/mates/imperiales/ImperialBicolor.jpeg",
+        "image": "/images/mates/imperiales/ImperialBicolor.webp",
         "href": "imperial-bicolor",
         "description": "Mate Imperial clásico con interior de calabaza brasileña. Forrado artesanalmente en cuero vacuno a dos colores, con virola lisa de alto brillo.",
         "stock": 2
@@ -115,7 +115,7 @@
         "id": "imperial-sin-base",
         "name": "Imperial Sin Base",
         "price": "35400",
-        "image": "/images/mates/imperiales/ImperialSinBase.jpeg",
+        "image": "/images/mates/imperiales/ImperialSinBase.webp",
         "href": "imperial-sin-base",
         "description": "Mate Imperial con interior de calabaza natural. Diseño esférico tradicional forrado en cuero, sin patas, logrando un agarre ergonómico perfecto.",
         "stock": 2
@@ -124,7 +124,7 @@
         "id": "imperial-de-boca",
         "name": "Imperial De Boca",
         "price": "35400",
-        "image": "/images/mates/imperiales/ImperialDeBoca.jpeg",
+        "image": "/images/mates/imperiales/ImperialDeBoca.webp",
         "href": "imperial-de-boca",
         "description": "Mate Imperial con interior de calabaza gruesa. Edición especial forrada en cuero con temática del Xeneize y virola cincelada artesanalmente.",
         "stock": 2
@@ -133,7 +133,7 @@
         "id": "imperial-sin-base-tallado-marron",
         "name": "Imperial Sin Base Tallado Marrón",
         "price": "35400",
-        "image": "/images/mates/imperiales/ImperialSinBaseTalladoMarron.jpeg",
+        "image": "/images/mates/imperiales/ImperialSinBaseTalladoMarron.webp",
         "href": "imperial-sin-base-tallado-marron",
         "description": "Mate Imperial con interior de calabaza, forrado en cuero marrón con hermosos diseños tallados a mano. Estructura esférica clásica sin patas.",
         "stock": 2
@@ -142,7 +142,7 @@
         "id": "imperial-sin-base-tallado-rojo",
         "name": "Imperial Sin Base Tallado Rojo",
         "price": "35400",
-        "image": "/images/mates/imperiales/ImperialSinBaseTalladoRojo.jpeg",
+        "image": "/images/mates/imperiales/ImperialSinBaseTalladoRojo.webp",
         "href": "imperial-sin-base-tallado-rojo",
         "description": "Mate Imperial con interior de calabaza, forrado en cuero entintado en rojo vibrante con decoración floral minuciosamente tallada. Modelo sin patas.",
         "stock": 2
@@ -151,7 +151,7 @@
         "id": "imperial-cincelado-marron",
         "name": "Imperial Cincelado de Acero Marrón",
         "price": "35400",
-        "image": "/images/mates/imperiales/ImperialCinceladoMarron.jpeg",
+        "image": "/images/mates/imperiales/ImperialCinceladoMarron.webp",
         "href": "imperial-cincelado-marron",
         "description": "Mate Imperial clásico con interior de calabaza natural. Forrado en cuero vacuno marrón, coronado con una virola artística de acero inoxidable cincelado.",
         "stock": 2
@@ -169,7 +169,7 @@
         "id": "imperial-cincelado",
         "name": "Imperial Cincelado",
         "price": "37500",
-        "image": "/images/mates/imperiales/ImperialCincelado.jpeg",
+        "image": "/images/mates/imperiales/ImperialCincelado.webp",
         "href": "imperial-cincelado",
         "description": "Mate Imperial con interior de calabaza premium. Forrado en cuero oscuro y realzado por una virola de alpaca profusamente cincelada a mano.",
         "stock": 2
@@ -178,7 +178,7 @@
         "id": "imperial-con-base",
         "name": "Imperial Con Base",
         "price": "41500",
-        "image": "/images/mates/imperiales/ImperialConBase.jpeg",
+        "image": "/images/mates/imperiales/ImperialConBase.webp",
         "href": "imperial-con-base",
         "description": "Mate Imperial premium. Interior de calabaza gruesa, virola labrada e incluye una base de alpaca trabajada para un apoyo firme y seguro.",
         "stock": 2
@@ -187,7 +187,7 @@
         "id": "imperial-cincelado-base-redonda",
         "name": "Imperial Cincelado Base Redonda",
         "price": "41500",
-        "image": "/images/mates/imperiales/ImperialCinceladoBaseRedonda.jpeg",
+        "image": "/images/mates/imperiales/ImperialCinceladoBaseRedonda.webp",
         "href": "imperial-cincelado-base-redonda",
         "description": "Mate Imperial con interior de calabaza forrada en cuero. Destaca por su virola cincelada y su base redonda metálica que ofrece un equilibrio perfecto.",
         "stock": 2
@@ -196,7 +196,7 @@
         "id": "imperial-cincelado-con-base",
         "name": "Imperial Cincelado Con Base",
         "price": "41500",
-        "image": "/images/mates/imperiales/ImperialCinceladoConBase.jpeg",
+        "image": "/images/mates/imperiales/ImperialCinceladoConBase.webp",
         "href": "imperial-cincelado-con-base",
         "description": "Majestuoso mate Imperial. Interior de calabaza gruesa con base de apoyo integrada, adornado con una increíble virola de alpaca labrada con detalles únicos.",
         "stock": 2
@@ -205,7 +205,7 @@
         "id": "imperial-cincelado-con-base-rojo",
         "name": "Imperial Cincelado Con Base Rojo",
         "price": "41500",
-        "image": "/images/mates/imperiales/ImperialCinceladoConBaseRojo.jpeg",
+        "image": "/images/mates/imperiales/ImperialCinceladoConBaseRojo.webp",
         "href": "imperial-cincelado-con-base-rojo",
         "description": "Mate Imperial con interior de calabaza. Forrado en cuero de tono rojo profundo. Acabados cincelados a mano y base reforzada para mayor durabilidad.",
         "stock": 2
@@ -214,7 +214,7 @@
         "id": "imperial-base-redonda-negro",
         "name": "Imperial Base Redonda Negro",
         "price": "41500",
-        "image": "/images/mates/imperiales/ImperialBaseRedondaNegro.jpeg",
+        "image": "/images/mates/imperiales/ImperialBaseRedondaNegro.webp",
         "href": "imperial-base-redonda-negro",
         "description": "Mate Imperial imponente y ergonómico. Interior de calabaza con cuero negro premium, rematado con una elegante base redonda de alpaca.",
         "stock": 2
@@ -223,7 +223,7 @@
         "id": "imperial-animal-print",
         "name": "Imperial Animal Print",
         "price": "47500",
-        "image": "/images/mates/imperiales/ImperialAnimalPrint.jpeg",
+        "image": "/images/mates/imperiales/ImperialAnimalPrint.webp",
         "href": "imperial-animal-print",
         "description": "Mate Imperial con mucho carácter. Interior de calabaza forrado en cuero con diseño exclusivo Animal Print y una virola cincelada de lujo.",
         "stock": 2
@@ -232,7 +232,7 @@
         "id": "imperial-cuero-crudo",
         "name": "Imperial Cuero Crudo",
         "price": "49500",
-        "image": "/images/mates/imperiales/ImperialCueroCrudo.jpeg",
+        "image": "/images/mates/imperiales/ImperialCueroCrudo.webp",
         "href": "imperial-cuero-crudo",
         "description": "Mate Imperial estilo 100% rústico y criollo. Interior de calabaza forrado en puro cuero crudo vacuno sin teñir, aportando máxima resistencia y durabilidad.",
         "stock": 2
@@ -241,7 +241,7 @@
         "id": "imperial-cuero-crudo-cincelado",
         "name": "Imperial Cuero Crudo Cincelado",
         "price": "49500",
-        "image": "/images/mates/imperiales/ImperialCueroCrudoCincelado.jpeg",
+        "image": "/images/mates/imperiales/ImperialCueroCrudoCincelado.webp",
         "href": "imperial-cuero-crudo-cincelado",
         "description": "Mate Imperial rústico premium. Interior de calabaza con cuero crudo natural de alta resistencia, combinado excelentemente con una virola de alpaca cincelada.",
         "stock": 2
@@ -252,7 +252,7 @@
         "id": "torpedo-cincelado-algarrobo",
         "name": "Torpedo Cincelado Algarrobo",
         "price": "27500",
-        "image": "/images/mates/torpedos/TorpedoCinceladoAlgarrobo.jpeg",
+        "image": "/images/mates/torpedos/TorpedoCinceladoAlgarrobo.webp",
         "href": "torpedo-cincelado-algarrobo",
         "description": "Mate Torpedo compacto. Interior de pura madera de algarrobo que garantiza sabor amaderado, forrado en cuero con virola finamente cincelada.",
         "stock": 2
@@ -261,7 +261,7 @@
         "id": "torpedo-cincelado-algarrobo-rojo",
         "name": "Torpedo Cincelado Algarrobo Rojo",
         "price": "27500",
-        "image": "/images/mates/torpedos/TorpedoCinceladoAlgarroboRojo.jpeg",
+        "image": "/images/mates/torpedos/TorpedoCinceladoAlgarroboRojo.webp",
         "href": "torpedo-cincelado-algarrobo-rojo",
         "description": "Mate Torpedo con interior de madera de algarrobo. Acabado exterior en cuero rojizo cálido y virola metálica cincelada a mano.",
         "stock": 2
@@ -279,7 +279,7 @@
         "id": "torpedo-cincelado-chico",
         "name": "Torpedo Cincelado s/base",
         "price": "35500",
-        "image": "/images/mates/torpedos/TorpedoCinceladoChico.jpeg",
+        "image": "/images/mates/torpedos/TorpedoCinceladoChico.webp",
         "href": "torpedo-cincelado-chico",
         "description": "Mate Torpedo de tamaño compacto. Interior de calabaza natural. Su diseño lo hace especial para cebadas cortas y cómodas. Incluye virola cincelada fina.",
         "stock": 2
@@ -288,7 +288,7 @@
         "id": "torpedo-cincelado-sin-base2",
         "name": "Torpedo Cincelado Base Reforzada redonda Marrón",
         "price": "35500",
-        "image": "/images/mates/torpedos/TorpedoCinceladoSinBase2.jpeg",
+        "image": "/images/mates/torpedos/TorpedoCinceladoSinBase2.webp",
         "href": "torpedo-cincelado-sin-base2",
         "description": "Mate Torpedo con interior de calabaza forrada en cuero marrón. Diseño casi esférico con base reforzada plana para asegurar una mayor estabilidad y durabilidad.",
         "stock": 2
@@ -297,7 +297,7 @@
         "id": "torpedo-cincelado-sin-base",
         "name": "Torpedo Cincelado Base Reforzada redonda",
         "price": "35500",
-        "image": "/images/mates/torpedos/TorpedoCinceladoSinBase.jpeg",
+        "image": "/images/mates/torpedos/TorpedoCinceladoSinBase.webp",
         "href": "torpedo-cincelado-sin-base",
         "description": "Mate Torpedo esférico clásico. Interior de calabaza forrada en cuero con base plana firme y una vistosa virola cincelada.",
         "stock": 2
@@ -306,7 +306,7 @@
         "id": "torpedo-cocodrilo-negro",
         "name": "Torpedo Cocodrilo Negro",
         "price": "39999",
-        "image": "/images/mates/torpedos/TorpedoCocodrilloNegro.jpeg",
+        "image": "/images/mates/torpedos/TorpedoCocodrilloNegro.webp",
         "href": "torpedo-cocodrilo-negro",
         "description": "Impresionante Torpedo forrado en cuero texturado negro con relieve símil reptil/cocodrilo. Interior de calabaza seleccionada y virola lisa brillante.",
         "stock": 0
@@ -315,7 +315,7 @@
         "id": "torpedo-cocodrilo-rojo",
         "name": "Torpedo Cocodrilo Rojo",
         "price": "39999",
-        "image": "/images/mates/torpedos/TorpedoCocodrilloRojo.jpeg",
+        "image": "/images/mates/torpedos/TorpedoCocodrilloRojo.webp",
         "href": "torpedo-cocodrilo-rojo",
         "description": "Mate Torpedo audaz e innovador. Interior de calabaza, forrado en exclusivo cuero rojizo con relieve estilo cocodrilo y virola lisa.",
         "stock": 0
@@ -324,7 +324,7 @@
         "id": "torpedo-tallado-flor",
         "name": "Torpedo Tallado Flor",
         "price": "40000",
-        "image": "/images/mates/torpedos/TorpedoTalladoFlor.jpeg",
+        "image": "/images/mates/torpedos/TorpedoTalladoFlor.webp",
         "href": "torpedo-tallado-flor",
         "description": "Precioso Torpedo con interior de calabaza. Forrado en cuero vacuno con un detallado relieve temático de flor tallada a mano.",
         "stock": 2
@@ -333,7 +333,7 @@
         "id": "torpedo-cincelado-premium",
         "name": "Torpedo Cincelado Premium",
         "price": "40500",
-        "image": "/images/mates/torpedos/TorpedoCinceladoPremium.jpeg",
+        "image": "/images/mates/torpedos/TorpedoCinceladoPremium.webp",
         "href": "torpedo-cincelado-premium",
         "description": "La versión premium del Torpedo clásico. Interior de calabaza seleccionada extra gruesa, forrado en cuero de máxima calidad con virola cincelada de lujo.",
         "stock": 2
@@ -342,7 +342,7 @@
         "id": "torpedo-nacional",
         "name": "Torpedo Nacional Marrón",
         "price": "40500",
-        "image": "/images/mates/torpedos/TorpedoNacional.jpeg",
+        "image": "/images/mates/torpedos/TorpedoNacional.webp",
         "href": "torpedo-nacional",
         "description": "Mate Torpedo de confección nacional. Interior de calabaza natural forrado en cuero marrón. Ofrece un excelente equilibrio entre precio, calidad y durabilidad.",
         "stock": 2
@@ -351,7 +351,7 @@
         "id": "torpedo-nacional2",
         "name": "Torpedo Nacional Rojo",
         "price": "40500",
-        "image": "/images/mates/torpedos/TorpedoNacional2.jpeg",
+        "image": "/images/mates/torpedos/TorpedoNacional2.webp",
         "href": "torpedo-nacional2",
         "description": "Mate Torpedo clásico 100% argentino. Interior de calabaza brasileña seleccionado, forrado en un llamativo cuero rojo vibrante con excelentes costuras.",
         "stock": 2
@@ -360,7 +360,7 @@
         "id": "torpedo-argentina-premium",
         "name": "Torpedo Argentina Premium",
         "price": "40500",
-        "image": "/images/mates/torpedos/TorpedoArgentinaPremium.jpeg",
+        "image": "/images/mates/torpedos/TorpedoArgentinaPremium.webp",
         "href": "torpedo-argentina-premium",
         "description": "Mate Torpedo de alta densidad (Argentina Premium). Interior de calabaza gruesa y cuero resistente. Diseñado para soportar el disfrute y uso diario intensivo.",
         "stock": 2
@@ -378,7 +378,7 @@
         "id": "torpedo-copa",
         "name": "Torpedo Copa con Bolitas",
         "price": "45500",
-        "image": "/images/mates/torpedos/TorpedoCopa.jpeg",
+        "image": "/images/mates/torpedos/TorpedoCopa.webp",
         "href": "torpedo-copa",
         "description": "Torpedo con exclusivo diseño en forma de copa. Interior de calabaza seleccionada de boca ancha, lo que facilita el armado del mate y expande el sabor de la yerba.",
         "stock": 2
@@ -387,7 +387,7 @@
         "id": "torpedo-cincelado-con-patitas",
         "name": "Torpedo Cincelado Con Bolitas",
         "price": "45500",
-        "image": "/images/mates/torpedos/TorpedoCinceladoConPatitas.jpeg",
+        "image": "/images/mates/torpedos/TorpedoCinceladoConPatitas.webp",
         "href": "torpedo-cincelado-con-patitas",
         "description": "Elegante Torpedo con interior de calabaza natural. Posee virola cincelada y se distingue por su detalle de patas tipo \"bolita\" en la base para un apoyo perfecto.",
         "stock": 2
@@ -396,7 +396,7 @@
         "id": "torpedo-cincelado-hojas-talladas",
         "name": "Torpedo Cincelado Hojas Talladas",
         "price": "45500",
-        "image": "/images/mates/torpedos/TorpedoCinceladoHojasTalladas.jpeg",
+        "image": "/images/mates/torpedos/TorpedoCinceladoHojasTalladas.webp",
         "href": "torpedo-cincelado-hojas-talladas",
         "description": "Mate Torpedo temático con interior de calabaza. Su virola cincelada a mano incluye hermosos detalles de hojas talladas directamente en el metal.",
         "stock": 2
@@ -405,7 +405,7 @@
         "id": "torpedo-cincelado-con-patas-reforzadas",
         "name": "Torpedo Cincelado Cuero Tallado con Bolitas",
         "price": "45500",
-        "image": "/images/mates/torpedos/TorpedoCinceladoConPatasReforzadas.jpeg",
+        "image": "/images/mates/torpedos/TorpedoCinceladoConPatasReforzadas.webp",
         "href": "torpedo-cincelado-con-patas-reforzadas",
         "description": "Mate Torpedo con interior de calabaza gruesa. Forrado en cuero minuciosamente tallado a mano. Incluye virola cincelada y patas reforzadas en la base.",
         "stock": 2
@@ -414,7 +414,7 @@
         "id": "torpedo-cincelado-cuero-tallado-y-reforzado",
         "name": "Torpedo Cincelado Cuero Tallado con Bolitas Rojo",
         "price": "45500",
-        "image": "/images/mates/torpedos/TorpedoCinceladoCueroTallado&Reforzado.jpeg",
+        "image": "/images/mates/torpedos/TorpedoCinceladoCueroTallado&Reforzado.webp",
         "href": "torpedo-cincelado-cuero-tallado-y-reforzado",
         "description": "Mate Torpedo de lujo. Interior de calabaza, forrado en cuero entintado en rojo y tallado a mano. Virola cincelada y base con patas, totalmente reforzado.",
         "stock": 2
@@ -423,7 +423,7 @@
         "id": "torpedo-cuero-crudo-cincelado3",
         "name": "Torpedo Cuero Crudo Cincelado 3",
         "price": "52000",
-        "image": "/images/mates/torpedos/TorpedoCueroCrudoCincelado3.jpeg",
+        "image": "/images/mates/torpedos/TorpedoCueroCrudoCincelado3.webp",
         "href": "torpedo-cuero-crudo-cincelado3",
         "description": "Mate Torpedo de altísima duración. Interior de calabaza forrado en cuero crudo natural extremadamente resistente a los golpes. Acompaña virola cincelada.",
         "stock": 2
@@ -432,7 +432,7 @@
         "id": "torpedo-cuero-crudo-cincelado",
         "name": "Torpedo Cuero Crudo Cincelado",
         "price": "52000",
-        "image": "/images/mates/torpedos/TorpedoCueroCrudoCincelado.jpeg",
+        "image": "/images/mates/torpedos/TorpedoCueroCrudoCincelado.webp",
         "href": "torpedo-cuero-crudo-cincelado",
         "description": "Mate Torpedo de estilo rústico y gauchesco. Interior de calabaza, forrado en cuero crudo puro con terminaciones y virola de alpaca finamente cincelada.",
         "stock": 2
@@ -441,7 +441,7 @@
         "id": "torpedo-cuero-crudo-cincelado2",
         "name": "Torpedo Cuero Crudo Cincelado 2",
         "price": "52000",
-        "image": "/images/mates/torpedos/TorpedoCueroCrudoCincelado2.jpeg",
+        "image": "/images/mates/torpedos/TorpedoCueroCrudoCincelado2.webp",
         "href": "torpedo-cuero-crudo-cincelado2",
         "description": "Mate Torpedo variante rústica. Interior de calabaza, forrado en cuero vacuno crudo muy resistente. Ideal para los amantes de la estética tradicional argentina.",
         "stock": 2
@@ -450,7 +450,7 @@
         "id": "torpedo-cuero-crudo-con-bolitas",
         "name": "Torpedo Cuero Crudo Con Bolitas",
         "price": "55000",
-        "image": "/images/mates/torpedos/TorpedoCueroCrudoConPatitas.jpeg",
+        "image": "/images/mates/torpedos/TorpedoCueroCrudoConPatitas.webp",
         "href": "torpedo-cuero-crudo-con-bolitas",
         "description": "Mate Torpedo de diseño campero. Interior de calabaza, forrado en cuero crudo rústico y rematado con cuatro patas redondas de metal para una postura perfecta.",
         "stock": 2
@@ -459,7 +459,7 @@
         "id": "torpedo-nacional-premium",
         "name": "Torpedo Nacional Premium",
         "price": "59999",
-        "image": "/images/mates/torpedos/TorpedoNacionalPremium.jpeg",
+        "image": "/images/mates/torpedos/TorpedoNacionalPremium.webp",
         "href": "torpedo-nacional-premium",
         "description": "Mate Torpedo Nacional Premium calidad de exportación. Interior de calabaza de paredes extra gruesas, logrando una retención térmica inigualable y excelente sabor.",
         "stock": 2
@@ -599,7 +599,7 @@
       "id": "yerba-canarias-te-verde-y-jengibre1kg",
       "name": "Yerba Canarias Té Verde y Jengibre 1kg",
       "price": "13299",
-      "image": "/images/yerbas/canarias-te-verde-y-jengibre.png",
+      "image": "/images/yerbas/canarias-te-verde-y-jengibre.webp",
       "href": "yerba-canarias-te-verde-y-jengibre1kg",
       "description": "Yerba fina sin palo combinada con té verde y jengibre. Intensidad media, muy refrescante, con un toque picante y gran poder antioxidante.",
       "stock": 5
@@ -608,7 +608,7 @@
       "id": "yerba-canarias-edicion-especial1kg",
       "name": "Yerba Canarias Edición Especial 1kg",
       "price": "13299",
-      "image": "/images/yerbas/canarias-especial.png",
+      "image": "/images/yerbas/canarias-especial.webp",
       "href": "yerba-canarias-edicion-especial1kg",
       "description": "Yerba premium sin palo con estacionamiento extendido. Sabor intenso pero más redondo, con notas ahumadas refinadas y gran perdurabilidad.",
       "stock": 5
@@ -617,7 +617,7 @@
       "id": "yerba-pindare1kg",
       "name": "Yerba Pindare 1kg",
       "price": "8299",
-      "image": "/images/yerbas/pindare.png",
+      "image": "/images/yerbas/pindare.webp",
       "href": "yerba-pindare1kg",
       "description": "Yerba brasileña estilo uruguayo sin palo. Destaca por su amargor medio-alto, excelente cuerpo y un gran rendimiento cebada tras cebada.",
       "stock": 5
@@ -655,7 +655,7 @@
       "id": "bombilla-con-apliques",
       "name": "Bombilla Con Apliques",
       "price": "11000",
-      "image": "/images/bombillas/BombillaConApliques.jpeg",
+      "image": "/images/bombillas/BombillaConApliques.webp",
       "href": "bombilla-con-apliques",
       "description": "Bombilla con detalles decorativos (apliques) que le otorgan un toque rústico y elegante.",
       "stock": 5
@@ -664,7 +664,7 @@
       "id": "bombilla-dorada",
       "name": "Bombilla con Pico de Bronce",
       "price": "11500",
-      "image": "/images/bombillas/BombillaDorada.jpeg",
+      "image": "/images/bombillas/BombillaDorada.webp",
       "href": "bombilla-dorada",
       "description": "Elegante bombilla bañada en tono dorado para acompañar mates de alto diseño.",
       "stock": 5
@@ -673,7 +673,7 @@
       "id": "bombillon",
       "name": "Bombillón Clásico",
       "price": "25000",
-      "image": "/images/bombillas/Bombillon.jpeg",
+      "image": "/images/bombillas/Bombillon.webp",
       "href": "bombillon",
       "description": "Bombillón de gran caudal tipo \"bomba\". Ideal para mates grandes y yerbas finas uruguayas.",
       "stock": 5
@@ -682,7 +682,7 @@
       "id": "bombillon-trenzado",
       "name": "Bombillón Trenzado",
       "price": "25000",
-      "image": "/images/bombillas/BombillonTrenzad.jpeg",
+      "image": "/images/bombillas/BombillonTrenzad.webp",
       "href": "bombillon-trenzado",
       "description": "Bombillón de categoría, con fuste trenzado a mano logrando mayor rigidez y atractivo.",
       "stock": 5
@@ -691,7 +691,7 @@
       "id": "bombillon-trenzado2",
       "name": "Bombillón Trenzado 2",
       "price": "25000",
-      "image": "/images/bombillas/BombillonTrenzado2.jpeg",
+      "image": "/images/bombillas/BombillonTrenzado2.webp",
       "href": "bombillon-trenzado2",
       "description": "Segunda variante de nuestro exitoso Bombillón Trenzado, con detalles únicos.",
       "stock": 5
@@ -700,7 +700,7 @@
       "id": "bombillon-trenzado19cm",
       "name": "Bombilla Trenzada 19cm",
       "price": "11000",
-      "image": "/images/bombillas/BombillonTrenzado19cm.jpeg",
+      "image": "/images/bombillas/BombillonTrenzado19cm.webp",
       "href": "bombillon-trenzado19cm",
       "description": "Modelo largo de 19 cm, ideal para mates imperiales o camioneros grandes.",
       "stock": 5
@@ -709,7 +709,7 @@
       "id": "bombillon-belgrano",
       "name": "Bombillón Belgrano",
       "price": "25000",
-      "image": "/images/bombillas/BombillonBelgrano.jpeg",
+      "image": "/images/bombillas/BombillonBelgrano.webp",
       "href": "bombillon-belgrano",
       "description": "Bombillón premium con detalle conmemorativo de Belgrano en el fuste.",
       "stock": 5
@@ -718,7 +718,7 @@
       "id": "bombillon-boca",
       "name": "Bombillón Boca",
       "price": "25000",
-      "image": "/images/bombillas/BombillonBoca.jpeg",
+      "image": "/images/bombillas/BombillonBoca.webp",
       "href": "bombillon-boca",
       "description": "Bombillón de gran grosor con aplique exclusivo del Xeneize.",
       "stock": 5
@@ -727,7 +727,7 @@
       "id": "bombillon-trenzado-con-dorado",
       "name": "Bombillón Trenzado Dorado",
       "price": "25000",
-      "image": "/images/bombillas/BombillonTrenzadoConDorado.jpeg",
+      "image": "/images/bombillas/BombillonTrenzadoConDorado.webp",
       "href": "bombillon-trenzado-con-dorado",
       "description": "Diseño trenzado imponente adornado con aplicaciones doradas de máxima calidad.",
       "stock": 5
@@ -736,7 +736,7 @@
       "id": "bombillon-cincelado",
       "name": "Bombillón Cincelado",
       "price": "25000",
-      "image": "/images/bombillas/BombillonCincelado.jpeg",
+      "image": "/images/bombillas/BombillonCincelado.webp",
       "href": "bombillon-cincelado",
       "description": "Bombillón 100% alpaca trabajado meticulosamente a mano por orfebres.",
       "stock": 5
@@ -745,7 +745,7 @@
       "id": "bombillon-dorado-con-apliques",
       "name": "Bombilla con Apliques de Bronce",
       "price": "11000",
-      "image": "/images/bombillas/BombillonDoradoConApliques.jpeg",
+      "image": "/images/bombillas/BombillonDoradoConApliques.webp",
       "href": "bombillon-dorado-con-apliques",
       "description": "La máxima distinción. Bombillón grueso bañado en bronce con espectaculares apliques.",
       "stock": 5
@@ -774,7 +774,7 @@
       "id": "matera-auto-cuero",
       "name": "Canasta de Auto Cuero",
       "price": "15999",
-      "image": "/images/accesorios/MateraAutoCuero.jpeg",
+      "image": "/images/accesorios/MateraAutoCuero.webp",
       "href": "matera-auto-cuero",
       "description": "Matera compacta y ergonómica, pensada especialmente para llevar en el vehículo.",
       "stock": 2
@@ -783,7 +783,7 @@
       "id": "matera-auto-cuero-crudo",
       "name": "Canasta de Auto Cuero Crudo",
       "price": "19999",
-      "image": "/images/accesorios/MateraAutoCueroCrudo.jpeg",
+      "image": "/images/accesorios/MateraAutoCueroCrudo.webp",
       "href": "matera-auto-cuero-crudo",
       "description": "Matera de automóvil confeccionada en rústico e indomable cuero crudo.",
       "stock": 2
@@ -792,7 +792,7 @@
       "id": "matera-eco-cuero",
       "name": "Canasta de Eco Cuero",
       "price": "33500",
-      "image": "/images/accesorios/MateraEcoCuero.jpeg",
+      "image": "/images/accesorios/MateraEcoCuero.webp",
       "href": "matera-eco-cuero",
       "description": "Matera amplia fabricada en resistente ecocuero de primera línea.",
       "stock": 2
@@ -801,7 +801,7 @@
       "id": "media-matera-cuero-marron",
       "name": "Canasta de Cuero Marrón",
       "price": "40000",
-      "image": "/images/accesorios/MediaMateraCueroMarron.jpeg",
+      "image": "/images/accesorios/MediaMateraCueroMarron.webp",
       "href": "media-matera-cuero-marron",
       "description": "Canasta en cuero genuino color marrón natural.",
       "stock": 2
@@ -810,7 +810,7 @@
       "id": "media-matera-cuero-rojo",
       "name": "Canasta Cuero Rojo",
       "price": "40000",
-      "image": "/images/accesorios/MediaMateraCueroRojo.jpeg",
+      "image": "/images/accesorios/MediaMateraCueroRojo.webp",
       "href": "media-matera-cuero-rojo",
       "description": "Canasta forrada completamente en cuero entintado a mano en rojo.",
       "stock": 2
@@ -819,7 +819,7 @@
       "id": "media-matera-cuero",
       "name": "Canasta de Cuero",
       "price": "40000",
-      "image": "/images/accesorios/MediaMateraCuero.jpeg",
+      "image": "/images/accesorios/MediaMateraCuero.webp",
       "href": "media-matera-cuero",
       "description": "Modelo tipo \"media matera\" súper práctica. Entra tu termo, mate y yerbera cómodamente.",
       "stock": 2
@@ -828,7 +828,7 @@
       "id": "media-matera-cuero-rojo-colmena",
       "name": "Canasta Cuero Rojo Colmena",
       "price": "40000",
-      "image": "/images/accesorios/MediaMateraCueroRojoColmena.jpeg",
+      "image": "/images/accesorios/MediaMateraCueroRojoColmena.webp",
       "href": "media-matera-cuero-rojo-colmena",
       "description": "Atractivo detalle en estilo panal colmena sobre nuestra matera roja.",
       "stock": 2
@@ -837,7 +837,7 @@
       "id": "mochila-matera-marron",
       "name": "Mochila Matera Marrón",
       "price": "45000",
-      "image": "/images/accesorios/MochilaMarron.jpeg",
+      "image": "/images/accesorios/MochilaMarron.webp",
       "href": "mochila-matera-marron",
       "description": "Mochila especialmente diseñada con correas y compartimentos internos para llevar todo tu equipo matero.",
       "stock": 2
@@ -846,7 +846,7 @@
       "id": "mochila-matera-roja",
       "name": "Mochila Matera Roja",
       "price": "45000",
-      "image": "/images/accesorios/MochilaRoja.jpeg",
+      "image": "/images/accesorios/MochilaRoja.webp",
       "href": "mochila-matera-roja",
       "description": "Formatos modernos tipo mochila para mayor comodidad al transportar, en cuero rojo.",
       "stock": 2
@@ -855,7 +855,7 @@
       "id": "media-matera-cuero2",
       "name": "Canasta Cuadrada de Cuero",
       "price": "40000",
-      "image": "/images/accesorios/MediaMateraCuero2.jpeg",
+      "image": "/images/accesorios/MediaMateraCuero2.webp",
       "href": "media-matera-cuero2",
       "description": "Bordados y terminaciones diferentes en nuestra versión alterna de la canasta.",
       "stock": 2
@@ -864,7 +864,7 @@
       "id": "matera-cuero-marron",
       "name": "Canasta Cuadrada de Cuero Marrón",
       "price": "40000",
-      "image": "/images/accesorios/MateraCueroMarron.jpeg",
+      "image": "/images/accesorios/MateraCueroMarron.webp",
       "href": "matera-cuero-marron",
       "description": "Matera completa (tamaño full) de cuero curtido marrón para termo, yerbera y azucarera.",
       "stock": 2
@@ -873,7 +873,7 @@
       "id": "media-matera-cuero-pelo-blanco",
       "name": "Canasta Charrua con Pelo Blanco",
       "price": "45000",
-      "image": "/images/accesorios/MediaMateraCueroConPielBlanca.jpeg",
+      "image": "/images/accesorios/MediaMateraCueroConPielBlanca.webp",
       "href": "media-matera-cuero-pelo-blanco",
       "description": "Increíble matera con la vista del cuero natural incluyendo el pelo blanco del animal.",
       "stock": 2
@@ -882,7 +882,7 @@
       "id": "media-matera-cuero-pelo-marron",
       "name": "Canasta Charrua con Pelo Marrón",
       "price": "45000",
-      "image": "/images/accesorios/MediaMateraCueroPielMarron.jpeg",
+      "image": "/images/accesorios/MediaMateraCueroPielMarron.webp",
       "href": "media-matera-cuero-pelo-marron",
       "description": "Matera de pelo, con pelaje natural marrón predominante.",
       "stock": 2
@@ -891,7 +891,7 @@
       "id": "media-matera-cuero-crudo",
       "name": "Canasta Trenzada Uruguaya",
       "price": "45000",
-      "image": "/images/accesorios/MediaMateraCueroCrudo.jpeg",
+      "image": "/images/accesorios/MediaMateraCueroCrudo.webp",
       "href": "media-matera-cuero-crudo",
       "description": "El clásico sabor a campo en un formato portátil de alta durabilidad.",
       "stock": 2
@@ -900,7 +900,7 @@
       "id": "set-matero-completo",
       "name": "Combo Mater Campestre de Ecocuero crudo",
       "price": "50000",
-      "image": "/images/accesorios/SetMatero.jpeg",
+      "image": "/images/accesorios/SetMatero.webp",
       "href": "set-matero-completo",
       "description": "Todo lo que necesitás para empezar a cebar (Matera, yerbero, azucarera).",
       "stock": 2
@@ -947,7 +947,7 @@
       "id": "set-matero-completo",
       "name": "Combo Mater Campestre de Ecocuero crudo",
       "price": "50000",
-      "image": "/images/accesorios/SetMatero.jpeg",
+      "image": "/images/accesorios/SetMatero.webp",
       "href": "set-matero-completo",
       "description": "Todo lo que necesitás para empezar a cebar (Matera, yerbero, azucarera).",
       "stock": 2

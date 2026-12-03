@@ -1,4 +1,18 @@
 import { getStoreFlat, type FlatProduct } from './productsDb';
+import { getDb } from './mongodb';
+import { saleInfo } from './pure';
+import type { StoreSettings } from '@/types';
+
+// Umbral de "últimas unidades" (Ajustes del admin). Sin DB → 2, igual que el default de settings.
+export async function getLowStockThreshold(): Promise<number> {
+  if (!process.env.MONGODB_URI) return 2;
+  try {
+    const doc = await (await getDb()).collection<StoreSettings & { _id: string }>('settings').findOne({ _id: 'store' });
+    return doc?.lowStockThreshold ?? 2;
+  } catch {
+    return 2;
+  }
+}
 
 const label = (top: string) => top.charAt(0) + top.slice(1).toLowerCase();
 
@@ -18,6 +32,15 @@ export async function getProductPage(idOrHref: string) {
     categoryLabel: label(product._topKey),
     related,
   };
+}
+
+// Productos en oferta con stock, mayor descuento primero. Título: el motivo si todas comparten uno ("Liquidación").
+export async function getOffers(): Promise<{ items: FlatProduct[]; title: string }> {
+  const items = (await getStoreFlat())
+    .filter((p) => p.stock > 0 && saleInfo(p))
+    .sort((a, b) => saleInfo(b)!.pct - saleInfo(a)!.pct);
+  const labels = new Set(items.map((p) => saleInfo(p)!.label));
+  return { items, title: labels.size === 1 ? [...labels][0] : 'Ofertas' };
 }
 
 export async function getCategoryProducts(topKey: string): Promise<FlatProduct[]> {

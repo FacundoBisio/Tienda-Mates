@@ -175,7 +175,7 @@ export async function insertProduct(product: FlatProduct): Promise<void> {
 export async function updateProduct(
   id: string,
   set: Partial<FlatProduct>,
-  unset: ('_subKey' | 'featuredRank')[] = []
+  unset: ('_subKey' | 'featuredRank' | 'compareAtPrice' | 'saleLabel')[] = []
 ): Promise<FlatProduct | null> {
   const update: UpdateFilter<FlatProduct> = {};
   if (Object.keys(set).length) update.$set = set;

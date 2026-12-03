@@ -6,8 +6,8 @@ type Ctx = { params: { id: string } };
 
 export const PATCH = route<Ctx>(async (req, { params }) => {
   const body = await readJson(req);
-  const { set, unsetSub } = productFields(body, true);
-  if (!Object.keys(set).length && !unsetSub) fail(400, 'No hay cambios para guardar');
+  const { set, unsetSub, unsetSale } = productFields(body, true);
+  if (!Object.keys(set).length && !unsetSub && !unsetSale) fail(400, 'No hay cambios para guardar');
 
   // Subcategoría sola: sólo tiene sentido si el producto ya es un mate
   if (set._subKey && !set._topKey) {
@@ -16,7 +16,10 @@ export const PATCH = route<Ctx>(async (req, { params }) => {
     if (current._topKey !== 'MATES') fail(400, 'Sólo los mates tienen subcategoría');
   }
 
-  const unset: ('_subKey' | 'featuredRank')[] = unsetSub ? ['_subKey'] : [];
+  const unset: Parameters<typeof updateProduct>[2] = unsetSub ? ['_subKey'] : [];
+  if (unsetSale) unset.push('compareAtPrice', 'saleLabel');
+  // Oferta sin motivo: se borra el motivo viejo
+  if (set.compareAtPrice !== undefined && !set.saleLabel) unset.push('saleLabel');
   if (set.featured === false) unset.push('featuredRank');
   // Recién destacado → queda último; si ya lo era (el editor manda featured siempre) no se toca el orden.
   if (set.featured === true && !(await getProduct(params.id))?.featured) set.featuredRank = await nextFeaturedRank();

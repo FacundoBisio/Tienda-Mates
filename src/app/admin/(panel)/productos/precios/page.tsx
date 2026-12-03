@@ -3,7 +3,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { ArrowLeft, ArrowRight, CheckCircle2, Minus, Plus, TrendingUp } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle2, Minus, Plus, Tag, TrendingUp } from 'lucide-react';
 import type { FlatProduct } from '@/lib/productsDb';
 import { api, notify } from '../../../_lib/api';
 import { CATEGORY_KEYS, CATEGORY_LABELS, MATES_SUBS, formatARS } from '../../../_lib/format';
@@ -12,6 +12,7 @@ import { Button, ConfirmDialog, EmptyState, Input, PageHeader, Panel, Select, Sk
 type Change = { id: string; name: string; before: number; after: number };
 type ScopeType = 'category' | 'ids' | 'all';
 type Mode = 'percent' | 'amount';
+type Action = 'price' | 'offer' | 'clear';
 const ROUNDS = [0, 10, 100, 500, 1000] as const;
 
 const backLink = 'inline-flex items-center gap-1.5 text-sm font-medium text-brand-dark hover:underline underline-offset-2';
@@ -69,6 +70,8 @@ function Precios() {
   const [scope, setScope] = useState<ScopeType>(idsParam.length ? 'ids' : 'category');
   const [topKey, setTopKey] = useState('MATES');
   const [subKey, setSubKey] = useState('');
+  const [action, setAction] = useState<Action>(params?.get('accion') === 'oferta' ? 'offer' : 'price');
+  const [label, setLabel] = useState('Liquidación');
   const [mode, setMode] = useState<Mode>('percent');
   const [sign, setSign] = useState<'up' | 'down'>('up');
   const [value, setValue] = useState('');
@@ -100,7 +103,7 @@ function Precios() {
   }, [products]);
 
   const num = Number(value.replace(',', '.'));
-  const validValue = value.trim() !== '' && Number.isFinite(num) && num > 0;
+  const validValue = action === 'clear' || (value.trim() !== '' && Number.isFinite(num) && num > 0 && (action === 'price' || num < 100));
   const signed = sign === 'up' ? num : -num;
 
   // Body serializado: sirve de dependencia estable para el preview con debounce.
@@ -110,8 +113,10 @@ function Precios() {
       scope === 'ids' ? { type: 'ids', ids: idsParam }
       : scope === 'all' ? { type: 'ids', ids: products.map((p) => p.id) } // no hay scope "todo": mandamos todos los ids
       : { type: 'category', topKey, ...(topKey === 'MATES' && subKey ? { subKey } : {}) };
+    if (action === 'clear') return JSON.stringify({ scope: scopeBody, action });
+    if (action === 'offer') return JSON.stringify({ scope: scopeBody, action, value: num, label: label.trim(), round });
     return JSON.stringify({ scope: scopeBody, mode, value: signed, round });
-  }, [products, validValue, scope, idsParam, topKey, subKey, mode, signed, round]);
+  }, [products, validValue, scope, idsParam, topKey, subKey, mode, signed, num, round, action, label]);
 
   useEffect(() => {
     const my = ++seq.current;
@@ -157,7 +162,7 @@ function Precios() {
     setApplying(true);
     try {
       await api('/api/admin/products/bulk-price', { method: 'POST', body: { ...JSON.parse(bodyKey), apply: true } });
-      notify.ok(`Actualizaste el precio de ${summary.changed} productos`);
+      notify.ok(action === 'offer' ? `Pusiste en oferta ${summary.changed} productos` : action === 'clear' ? `Sacaste la oferta de ${summary.changed} productos` : `Actualizaste el precio de ${summary.changed} productos`);
       setApplied(summary.changed);
       setConfirming(false);
       setValue(''); // evita aplicar dos veces el mismo ajuste sobre los precios ya cambiados
@@ -176,7 +181,7 @@ function Precios() {
       </Link>
       <PageHeader
         title="Ajustar precios"
-        description="Subí o bajá precios de muchos productos a la vez. Primero ves cómo quedan y después confirmás."
+        description="Subí o bajá precios, o poné productos en oferta (con el precio anterior tachado). Primero ves cómo quedan y después confirmás."
       />
     </>
   );
@@ -215,6 +220,16 @@ function Precios() {
       <div className="grid gap-4 lg:grid-cols-[340px_1fr] lg:items-start">
         <Panel title="Qué cambiar" className="lg:sticky lg:top-6">
           <div className="space-y-5 p-4 md:p-5">
+            <Segmented
+              label="Acción"
+              value={action}
+              options={[
+                { value: 'price', label: 'Cambiar precio' },
+                { value: 'offer', label: <><Tag className="w-4 h-4" aria-hidden /> Oferta</> },
+                { value: 'clear', label: 'Quitar oferta' },
+              ]}
+              onChange={(a) => { setAction(a); setApplied(null); }}
+            />
             <div className="space-y-3">
               <Segmented label="Productos" value={scope} options={scopeOptions} onChange={setScope} />
               {scope === 'category' && (
@@ -239,7 +254,21 @@ function Precios() {
               {scope === 'all' && <p className="text-[13px] text-muted">Se ajustan los {products.length} productos, incluidos los ocultos.</p>}
             </div>
 
-            <div className="flex flex-wrap gap-4">
+            {action === 'offer' && (
+              <Input
+                label="Motivo (se muestra en la tienda)"
+                placeholder="Liquidación"
+                maxLength={30}
+                value={label}
+                onChange={(e) => setLabel(e.target.value)}
+                hint="Ej.: Liquidación, Hot Sale, Día del Padre. El precio de antes se muestra tachado."
+              />
+            )}
+            {action === 'clear' && (
+              <p className="text-[13px] text-muted">Los productos en oferta vuelven a su precio anterior y se quita el cartel.</p>
+            )}
+
+            {action === 'price' && <div className="flex flex-wrap gap-4">
               <Segmented
                 label="Tipo"
                 value={mode}
@@ -255,24 +284,24 @@ function Precios() {
                 ]}
                 onChange={setSign}
               />
-            </div>
+            </div>}
 
-            <div className="grid grid-cols-2 gap-3">
+            {action !== 'clear' && <div className="grid grid-cols-2 gap-3">
               <Input
-                label={mode === 'percent' ? 'Porcentaje (%)' : 'Monto ($)'}
+                label={action === 'offer' ? 'Descuento (%)' : mode === 'percent' ? 'Porcentaje (%)' : 'Monto ($)'}
                 type="number"
                 inputMode="decimal"
                 min={0}
                 step="any"
-                placeholder={mode === 'percent' ? '10' : '1000'}
+                placeholder={action === 'offer' ? '30' : mode === 'percent' ? '10' : '1000'}
                 value={value}
                 onChange={(e) => { setValue(e.target.value.replace('-', '')); setApplied(null); }}
-                error={value.trim() !== '' && !validValue ? 'Poné un número mayor a 0.' : undefined}
+                error={value.trim() !== '' && !validValue ? (action === 'offer' ? 'Poné un descuento entre 1 y 99.' : 'Poné un número mayor a 0.') : undefined}
               />
               <Select label="Redondeo" value={round} onChange={(e) => setRound(Number(e.target.value) as (typeof ROUNDS)[number])}>
                 {ROUNDS.map((r) => <option key={r} value={r}>{r === 0 ? 'Sin redondeo' : `A ${formatARS(r)}`}</option>)}
               </Select>
-            </div>
+            </div>}
           </div>
         </Panel>
 
@@ -295,7 +324,7 @@ function Precios() {
 
       <ConfirmDialog
         open={confirming}
-        title={sign === 'up' ? '¿Aplicar el aumento?' : '¿Aplicar la rebaja?'}
+        title={action === 'offer' ? '¿Poner en oferta?' : action === 'clear' ? '¿Quitar la oferta?' : sign === 'up' ? '¿Aplicar el aumento?' : '¿Aplicar la rebaja?'}
         body={summary && (
           <>
             Vas a cambiar el precio de <strong className="text-ink">{summary.changed} productos</strong>.
@@ -303,7 +332,7 @@ function Precios() {
             Podés volver a ajustarlos después, pero no hay un deshacer automático.
           </>
         )}
-        confirmLabel={sign === 'up' ? 'Aplicar aumento' : 'Aplicar rebaja'}
+        confirmLabel={action === 'offer' ? 'Poner en oferta' : action === 'clear' ? 'Quitar oferta' : sign === 'up' ? 'Aplicar aumento' : 'Aplicar rebaja'}
         loading={applying}
         onConfirm={apply}
         onCancel={() => setConfirming(false)}

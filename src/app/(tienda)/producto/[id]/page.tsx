@@ -3,7 +3,7 @@ import { cache } from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import ProductDetail from '@/components/ProductDetail';
-import { getProductPage } from '@/lib/storeQueries';
+import { getLowStockThreshold, getProductPage } from '@/lib/storeQueries';
 
 const SITE_URL = 'https://tienda-mates.vercel.app';
 
@@ -59,7 +59,7 @@ export async function generateMetadata(
 
 export default async function ProductoPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const data = await getProduct(id);
+  const [data, lowStock] = await Promise.all([getProduct(id), getLowStockThreshold()]);
   if (!data) notFound();
   const { product, categorySlug, categoryLabel, related } = data;
 
@@ -72,7 +72,7 @@ export default async function ProductoPage({ params }: { params: Promise<{ id: s
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: product.name,
-    image: absolute(product.image),
+    image: [product.image, ...(product.gallery ?? [])].map(absolute),
     sku: product.id,
     description: product.description || `${product.name} — mate artesanal de FFMates`,
     brand: { '@type': 'Brand', name: 'FFMates' },
@@ -117,7 +117,7 @@ export default async function ProductoPage({ params }: { params: Promise<{ id: s
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }} />
-      <ProductDetail product={product} categorySlug={categorySlug} categoryLabel={categoryLabel} related={related} />
+      <ProductDetail product={product} categorySlug={categorySlug} categoryLabel={categoryLabel} related={related} lowStock={lowStock} ratingAvg={ratingAvg} />
     </>
   );
 }

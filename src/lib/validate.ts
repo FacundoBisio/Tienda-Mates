@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import type { FlatProduct } from './productsDb';
 import type { OrderCustomer } from '@/types';
-import { cleanImagePath } from './pure';
+import { MAX_GALLERY, cleanImagePath } from './pure';
 
 export const TOP_KEYS = ['MATES', 'TERMOS', 'YERBAS', 'BOMBILLAS', 'ACCESORIOS', 'COMBOS'] as const;
 export type TopKey = (typeof TOP_KEYS)[number];
@@ -91,11 +91,17 @@ export function imageUrl(v: unknown): string {
   return t;
 }
 
+export function galleryUrls(v: unknown): string[] {
+  if (!Array.isArray(v)) fail(400, 'Las fotos extra tienen que ser una lista');
+  if (v.length > MAX_GALLERY) fail(400, `Máximo ${MAX_GALLERY} fotos extra`);
+  return v.map(imageUrl);
+}
+
 export type ProductSet = Partial<Omit<FlatProduct, 'reviews' | 'href'>>;
 
 // Valida los campos editables de un producto. partial=false exige los obligatorios (alta).
 // unsetSub=true cuando la categoría deja de ser MATES y hay que borrar _subKey.
-export function productFields(body: Record<string, unknown>, partial: boolean): { set: ProductSet; unsetSub: boolean } {
+export function productFields(body: Record<string, unknown>, partial: boolean): { set: ProductSet; unsetSub: boolean; unsetSale: boolean } {
   const set: ProductSet = {};
   const has = (k: string) => body[k] !== undefined;
 
@@ -104,11 +110,23 @@ export function productFields(body: Record<string, unknown>, partial: boolean): 
   if (!partial || has('stock')) set.stock = int(body.stock, 'El stock', 0, 1_000_000);
   if (has('description')) set.description = str(body.description, 'La descripción', 2000);
   if (!partial || has('image')) set.image = imageUrl(body.image);
+  if (has('gallery')) set.gallery = galleryUrls(body.gallery);
   if (has('hidden')) set.hidden = bool(body.hidden, 'Oculto');
   if (has('featured')) set.featured = bool(body.featured, 'Destacado');
   if (!partial || has('_topKey')) set._topKey = oneOf(body._topKey, 'La categoría', TOP_KEYS);
   if (has('_subKey') && body._subKey !== null && body._subKey !== '') {
     set._subKey = str(body._subKey, 'La subcategoría', 40, 1);
+  }
+
+  // Oferta: compareAtPrice null/"" = sacar la oferta
+  let unsetSale = false;
+  if (has('compareAtPrice')) {
+    if (body.compareAtPrice === null || body.compareAtPrice === '') unsetSale = true;
+    else {
+      set.compareAtPrice = num(body.compareAtPrice, 'El precio anterior', 0, MAX_PRICE);
+      if (set.price !== undefined && set.compareAtPrice <= set.price) fail(400, 'El precio anterior tiene que ser mayor al precio de oferta');
+      if (has('saleLabel') && body.saleLabel) set.saleLabel = str(body.saleLabel, 'El motivo de la oferta', 30);
+    }
   }
 
   let unsetSub = false;
@@ -117,7 +135,7 @@ export function productFields(body: Record<string, unknown>, partial: boolean): 
     delete set._subKey;
     unsetSub = true;
   }
-  return { set, unsetSub };
+  return { set, unsetSub, unsetSale };
 }
 
 const PHONE_RE = /^[0-9 +()-]*$/;

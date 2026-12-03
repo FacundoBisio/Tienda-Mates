@@ -10,16 +10,45 @@ import ProductCard from './ProductCard';
 import WishlistButton from './WishlistButton';
 import { TruckIcon, ShieldIcon, CraftIcon } from './Icons';
 import type { Product } from '@/types';
+import { saleInfo } from '@/lib/pure';
 
 type Props = {
   product: Product;
   categorySlug: string;
   categoryLabel: string;
   related: Product[];
+  lowStock: number;   // umbral de "últimas unidades" (Ajustes)
+  ratingAvg: number;  // promedio de reseñas aprobadas (0 si no hay)
 };
 
-const ProductDetail = ({ product, categorySlug, categoryLabel, related }: Props) => {
+const Stars = ({ value, className = 'w-4 h-4' }: { value: number; className?: string }) => (
+  <span className="inline-flex text-[#C8963E]" aria-hidden="true">
+    {[1, 2, 3, 4, 5].map(i => (
+      <svg key={i} className={className} viewBox="0 0 20 20" fill={i <= Math.round(value) ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={1.2}>
+        <path d="M10 1.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L10 14.9l-5.2 2.7 1-5.8L1.5 7.7l5.9-.9z" />
+      </svg>
+    ))}
+  </span>
+);
+
+const ProductDetail = ({ product, categorySlug, categoryLabel, related, lowStock, ratingAvg }: Props) => {
   const { addToCart, cartItems } = useCart();
+  const reviews = product.reviews ?? [];
+
+  // Galería: portada + fotos extra. En mobile se desliza (scroll-snap); las miniaturas mueven el carrusel.
+  const images = [product.image, ...(product.gallery ?? [])];
+  const [active, setActive] = useState(0);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const zoomRef = useRef<HTMLDialogElement>(null);
+  const goTo = (i: number) => {
+    const el = trackRef.current;
+    if (el) el.scrollTo({ left: i * el.clientWidth, behavior: 'smooth' });
+    setActive(i);
+  };
+  const onTrackScroll = () => {
+    const el = trackRef.current;
+    if (el) setActive(Math.round(el.scrollLeft / el.clientWidth));
+  };
   // Mismo feedback "Agregado ✓" que ProductCard
   const [added, setAdded] = useState(false);
   const addedTimer = useRef<ReturnType<typeof setTimeout>>();
@@ -67,7 +96,10 @@ const ProductDetail = ({ product, categorySlug, categoryLabel, related }: Props)
   const formattedPrice = isNaN(price) ? '$0' : `$${price.toLocaleString('es-AR', { maximumFractionDigits: 2 })}`;
   // Stock del producto (server) menos lo que ya está en el carrito
   const inCart = cartItems.find(i => i.id === product.id)?.quantity ?? 0;
-  const isOutOfStock = product.stock - inCart <= 0;
+  const sale = saleInfo(product);
+  const available = product.stock - inCart;
+  const isOutOfStock = available <= 0;
+  const isLowStock = !isOutOfStock && available <= lowStock;
 
   // Capa verde con opacity en vez de animar el fondo (igual que ProductCard)
   const addedOverlay = (
@@ -102,10 +134,66 @@ const ProductDetail = ({ product, categorySlug, categoryLabel, related }: Props)
         <div className="grid grid-cols-1 md:grid-cols-2 gap-16 items-start">
           <div className="md:sticky md:top-28">
             {/* Destino de la imagen de la card (view transition); data-vt-dest lo apaga si se navega a otra ficha */}
-            <div data-vt-dest="product-image" className="aspect-square rounded-3xl overflow-hidden bg-[#4C674A] group relative [view-transition-name:product-image]">
-              <Image src={product.image} alt={product.name} fill priority sizes="(min-width: 1280px) 600px, (min-width: 768px) 50vw, 100vw" className="object-cover transition-transform duration-[600ms] ease-[var(--ease-out)] motion-safe:group-hover:scale-[1.04]" />
+            <div data-vt-dest="product-image" className="aspect-square rounded-3xl overflow-hidden bg-[#4C674A] relative [view-transition-name:product-image]">
+              <div
+                ref={trackRef}
+                onScroll={images.length > 1 ? onTrackScroll : undefined}
+                className="flex h-full overflow-x-auto snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              >
+                {images.map((src, i) => (
+                  <button
+                    key={src + i}
+                    type="button"
+                    onClick={() => { setActive(i); zoomRef.current?.showModal(); }}
+                    aria-label={`Ampliar foto ${i + 1} de ${images.length}`}
+                    className="group relative h-full w-full flex-none snap-center cursor-zoom-in"
+                  >
+                    <Image src={src} alt={i === 0 ? product.name : `${product.name} — foto ${i + 1}`} fill priority={i === 0} sizes="(min-width: 1280px) 600px, (min-width: 768px) 50vw, 100vw" className="object-cover transition-transform duration-[600ms] ease-[var(--ease-out)] motion-safe:group-hover:scale-[1.04]" />
+                  </button>
+                ))}
+              </div>
+              {images.length > 1 && (
+                <span className="md:hidden absolute bottom-3 right-3 rounded-full bg-black/50 px-2.5 py-1 text-[11px] text-white tabular-nums" aria-hidden="true">
+                  {active + 1}/{images.length}
+                </span>
+              )}
             </div>
+            {images.length > 1 && (
+              <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+                {images.map((src, i) => (
+                  <button
+                    key={src + i}
+                    type="button"
+                    onClick={() => goTo(i)}
+                    aria-label={`Ver foto ${i + 1}`}
+                    aria-current={i === active}
+                    className={`relative h-16 w-16 flex-none overflow-hidden rounded-xl border-2 transition-colors ${i === active ? 'border-[#4C674A]' : 'border-transparent opacity-70 hover:opacity-100'}`}
+                  >
+                    <Image src={src} alt="" fill sizes="64px" className="object-cover" />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
+
+          {/* Foto ampliada: <dialog> nativo (Esc cierra, foco atrapado) */}
+          <dialog
+            ref={zoomRef}
+            aria-label={`Fotos de ${product.name}`}
+            onClick={(e) => { if (e.target === e.currentTarget) zoomRef.current?.close(); }}
+            className="m-auto h-[min(92vh,92vw)] w-[min(92vh,92vw)] max-h-none max-w-none overflow-visible bg-transparent p-0 backdrop:bg-black/85"
+          >
+            <div className="relative h-full w-full">
+              <Image src={images[active]} alt={product.name} fill sizes="92vw" className="object-contain" />
+            </div>
+            <button type="button" onClick={() => zoomRef.current?.close()} aria-label="Cerrar" className="absolute top-2 right-2 rounded-full bg-white/90 w-11 h-11 text-lg leading-none text-[#1C1C1C]">✕</button>
+            {images.length > 1 && (
+              <>
+                <button type="button" onClick={() => setActive((active - 1 + images.length) % images.length)} aria-label="Foto anterior" className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-white/90 w-11 h-11 text-xl text-[#1C1C1C]">‹</button>
+                <button type="button" onClick={() => setActive((active + 1) % images.length)} aria-label="Foto siguiente" className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-white/90 w-11 h-11 text-xl text-[#1C1C1C]">›</button>
+              </>
+            )}
+          </dialog>
 
           <div className="py-4">
             <p className="text-xs tracking-widest uppercase text-[#4C674A] font-semibold mb-3">FFMATES</p>
@@ -113,11 +201,33 @@ const ProductDetail = ({ product, categorySlug, categoryLabel, related }: Props)
               {product.name}
             </h1>
 
+            {reviews.length > 0 && (
+              <a href="#resenas" className="-mt-3 mb-6 inline-flex items-center gap-2 text-sm text-[#555] hover:text-[#1C1C1C]">
+                <Stars value={ratingAvg} />
+                <span>{ratingAvg.toFixed(1)} · {reviews.length} {reviews.length === 1 ? 'reseña' : 'reseñas'}</span>
+              </a>
+            )}
+
             <div className="flex items-center gap-4 mb-8 flex-wrap">
-              <span className="text-3xl font-light text-[#1C1C1C]">{formattedPrice}</span>
+              {sale && (
+                <del className="text-xl font-light text-[#6B6A62]">
+                  <span className="sr-only">Antes </span>${sale.before.toLocaleString('es-AR', { maximumFractionDigits: 2 })}
+                </del>
+              )}
+              <span className={`text-3xl font-light ${sale ? 'text-[#B42318]' : 'text-[#1C1C1C]'}`}>{sale && <span className="sr-only">Ahora </span>}{formattedPrice}</span>
+              {sale && (
+                <span className="text-xs px-3 py-1 rounded-full font-semibold uppercase tracking-wide bg-[#B42318] text-white">
+                  {sale.label} −{sale.pct}%
+                </span>
+              )}
               <span className={`text-xs px-3 py-1 rounded-full font-semibold uppercase tracking-wide ${!isOutOfStock ? 'bg-green-100 text-green-700' : 'bg-red-100 text-[#B42318]'}`}>
                 {!isOutOfStock ? 'En stock' : 'Sin stock'}
               </span>
+              {isLowStock && (
+                <span className="text-xs px-3 py-1 rounded-full font-semibold bg-amber-100 text-amber-800">
+                  {available === 1 ? '¡Última unidad!' : `¡Últimas ${available} unidades!`}
+                </span>
+              )}
             </div>
 
             <p className="text-[#555] leading-relaxed text-base mb-10">
@@ -185,6 +295,37 @@ const ProductDetail = ({ product, categorySlug, categoryLabel, related }: Props)
           </div>
         </div>
       </div>
+
+      {reviews.length > 0 && (
+        <section id="resenas" aria-labelledby="resenas-title" className="max-w-7xl mx-auto px-6 md:px-12 pb-8 pt-8 scroll-mt-28">
+          <div className="border-t border-[#E8E3DC] pt-16">
+            <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+              <h2 id="resenas-title" className="text-3xl md:text-4xl font-normal text-[#1C1C1C] font-serif">Lo que dicen</h2>
+              <p className="flex items-center gap-2 text-sm text-[#555]">
+                <Stars value={ratingAvg} className="w-5 h-5" />
+                <span><strong className="font-semibold text-[#1C1C1C]">{ratingAvg.toFixed(1)}</strong> de 5 · {reviews.length} {reviews.length === 1 ? 'reseña' : 'reseñas'}</span>
+              </p>
+            </div>
+            <ul className="grid gap-4 md:grid-cols-2">
+              {reviews.map((r, i) => (
+                <li key={r.id ?? i} className="rounded-2xl border border-[#F0EDE8] bg-white p-6">
+                  <div className="mb-3 flex items-center justify-between gap-3">
+                    <span className="font-semibold text-[#1C1C1C]">{r.author}</span>
+                    <span className="flex items-center gap-1">
+                      <Stars value={r.rating} />
+                      <span className="sr-only">{r.rating} de 5 estrellas</span>
+                    </span>
+                  </div>
+                  <p className="text-[#555] leading-relaxed">{r.text}</p>
+                  <p className="mt-3 text-xs text-[#6B6A62]">
+                    {new Date(`${r.date}T12:00:00`).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' })}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
 
       {related.length > 0 && (
         <div className="max-w-7xl mx-auto px-6 md:px-12 pb-24 pt-8">

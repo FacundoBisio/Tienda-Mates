@@ -12,6 +12,12 @@ const csp = [
   "frame-ancestors 'none'",
 ].join('; ');
 
+// Admin: quitar fondo carga la librería desde jsDelivr y el modelo/wasm desde staticimgly.com (ver processImage.ts)
+const adminCsp = csp
+  .replace("script-src 'self'", "script-src 'self' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net")
+  .replace("connect-src 'self'", "connect-src 'self' blob: data: https://cdn.jsdelivr.net https://staticimgly.com")
+  + "; worker-src 'self' blob:";
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   images: {
@@ -45,6 +51,8 @@ const nextConfig = {
           }
         ],
       },
+      // Va después: para la misma clave gana el último header que matchea
+      { source: '/admin/:path*', headers: [{ key: 'Content-Security-Policy', value: adminCsp }] },
     ];
   },
 };
