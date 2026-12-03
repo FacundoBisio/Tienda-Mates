@@ -12,7 +12,7 @@ export const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 // La foto se achica en el navegador antes de subir, así que se aceptan fotos grandes del celular
 const MAX = 25 * 1024 * 1024;
 
-export type PhotoOpts = Pick<ProcessOptions, 'bg' | 'logo'> & { fill: number };
+export type PhotoOpts = Pick<ProcessOptions, 'bg' | 'logo'> & { fill: number; frame: 'auto' | 'original' };
 export type UploadMeta = { topKey: string; subKey?: string; productName: string };
 type Step = 'fondo' | 'optimizando' | 'subiendo';
 export const STEP_LABEL: Record<Step, string> = {
@@ -49,11 +49,11 @@ const BG_OPTIONS = [
 
 /** Fondo y logo para las fotos nuevas. Se recuerda en el navegador. */
 export function usePhotoOpts() {
-  const [opts, setOpts] = useState<PhotoOpts>({ bg: 'original', logo: true, fill: 0.8 });
+  const [opts, setOpts] = useState<PhotoOpts>({ bg: 'original', logo: true, fill: 0.8, frame: 'auto' });
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem('admin-photo-opts') ?? 'null');
-      if (saved && typeof saved.bg === 'string' && typeof saved.logo === 'boolean') setOpts({ fill: 0.8, ...saved });
+      if (saved && typeof saved.bg === 'string' && typeof saved.logo === 'boolean') setOpts({ fill: 0.8, frame: 'auto', ...saved });
     } catch { /* sin preferencias guardadas */ }
   }, []);
   const update = (o: PhotoOpts) => {
@@ -99,6 +99,25 @@ export function PhotoOptions({ value, onChange }: { value: PhotoOpts; onChange: 
         </label>
       </div>
       {value.bg !== 'original' && (
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <span className="text-[13px] text-muted">Encuadre:</span>
+          {([['auto', 'Centrar el producto'], ['original', 'Como la foto']] as const).map(([v, label]) => (
+            <button
+              key={v}
+              type="button"
+              aria-pressed={value.frame === v}
+              onClick={() => onChange({ ...value, frame: v })}
+              className={cn(
+                'min-h-9 rounded-md border px-2.5 text-[13px]',
+                value.frame === v ? 'border-brand bg-brand-wash text-ink' : 'border-line bg-white text-muted hover:border-brand',
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+      {value.bg !== 'original' && value.frame === 'auto' && (
         <label className="mt-2 flex min-h-9 items-center gap-3 text-[13px] text-ink">
           <span className="shrink-0">Tamaño del producto</span>
           <input
@@ -118,7 +137,7 @@ export function PhotoOptions({ value, onChange }: { value: PhotoOpts; onChange: 
         <input type="checkbox" className="h-4 w-4 accent-brand-dark" checked={value.logo} onChange={(e) => onChange({ ...value, logo: e.target.checked })} />
         Agregar el logo abajo a la derecha
       </label>
-      <p className="mt-1 text-[12px] text-muted">Se achican, se encuadran y se pasan a WebP solas. Con fondo cambiado, el producto se centra y se agranda solo (ajustá el tamaño si hace falta).</p>
+      <p className="mt-1 text-[12px] text-muted">Se achican, se encuadran y se pasan a WebP solas. Con fondo cambiado y “Centrar el producto”, se centra y se agranda solo; si una mano o un brazo entra desde el borde, se deja como está la foto. “Como la foto” nunca recentra: sólo cambia el fondo y pone el logo.</p>
     </fieldset>
   );
 }

@@ -7,6 +7,7 @@ export type ProcessOptions = {
   bg: Bg;
   logo: boolean;
   fill?: number; // con fondo quitado: cuánto del cuadro ocupa el producto (0.6–0.95)
+  frame?: 'auto' | 'original'; // original: no recentrar (sólo cambia el fondo y pone el logo)
   onStep?: (step: 'fondo' | 'optimizando') => void;
 };
 
@@ -51,6 +52,9 @@ export function subjectBox(alpha: Uint8ClampedArray, width: number, height: numb
   return maxX < 0 ? null : { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 };
 }
 
+export const touchesEdge = (b: { x: number; y: number; w: number; h: number }, width: number, height: number) =>
+  b.x <= 1 || b.y <= 1 || b.x + b.w >= width - 1 || b.y + b.h >= height - 1;
+
 function measureSubject(img: ImageBitmap) {
   const k = Math.min(1, 400 / Math.max(img.width, img.height));
   const c = document.createElement('canvas');
@@ -65,10 +69,12 @@ function measureSubject(img: ImageBitmap) {
     y: Math.max(0, (box.y - 1) / k),
     w: Math.min(img.width, (box.w + 2) / k),
     h: Math.min(img.height, (box.h + 2) / k),
+    // Toca el borde (p. ej. el brazo que sostiene el mate entra de costado): recentrar dejaría la mano en el medio
+    cut: touchesEdge(box, c.width, c.height),
   };
 }
 
-export async function processImage(file: File, { bg, logo, fill = 0.8, onStep }: ProcessOptions): Promise<File> {
+export async function processImage(file: File, { bg, logo, fill = 0.8, frame = 'auto', onStep }: ProcessOptions): Promise<File> {
   let source: Blob = file;
   if (bg !== 'original') {
     onStep?.('fondo');
@@ -91,10 +97,11 @@ export async function processImage(file: File, { bg, logo, fill = 0.8, onStep }:
 
   // Salida cuadrada como las cards de la tienda (así el logo no queda recortado).
   // Con fondo quitado: se recorta solo alrededor del producto y se centra ocupando `fill` del cuadro.
-  // Con "Original": recorte cuadrado al centro.
-  const fit = bg !== 'original';
+  // Con "Original", encuadre "como la foto" o un producto cortado por el borde: recorte cuadrado al centro.
+  const subject = bg !== 'original' && frame === 'auto' ? measureSubject(img) : null;
+  const fit = !!subject && !subject.cut;
   const box = fit
-    ? measureSubject(img) ?? { x: 0, y: 0, w: img.width, h: img.height }
+    ? subject
     : (() => { const s = Math.min(img.width, img.height); return { x: (img.width - s) / 2, y: (img.height - s) / 2, w: s, h: s }; })();
   const side = fit ? Math.max(box.w, box.h) / Math.min(0.95, Math.max(0.5, fill)) : box.w;
   const scale = Math.min(1, MAX_SIDE / side);
@@ -104,7 +111,7 @@ export async function processImage(file: File, { bg, logo, fill = 0.8, onStep }:
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext('2d')!;
-  if (fit) {
+  if (bg !== 'original') {
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
   }
