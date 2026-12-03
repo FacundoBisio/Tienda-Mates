@@ -7,13 +7,14 @@ import { CATEGORY_KEYS, CATEGORY_LABELS, slugify } from '@/app/admin/_lib/format
 import { Button, Dialog, Input, Kbd, Select, Textarea } from '@/app/admin/_components/ui';
 import { ImageDrop, PhotoOptions, usePhotoOpts } from './ImageDrop';
 import { GalleryDrop } from './GalleryDrop';
+import { todayAR } from '@/lib/pure';
 
 const DESC_MAX = 2000;
 const ID_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 type Form = {
   name: string; id: string; topKey: string; subKey: string; price: string; stock: string;
-  description: string; image: string; gallery: string[]; compareAtPrice: string; saleLabel: string; published: boolean; featured: boolean;
+  description: string; image: string; gallery: string[]; compareAtPrice: string; saleLabel: string; saleEndsAt: string; published: boolean; featured: boolean;
 };
 type Errors = Partial<Record<keyof Form, string>>;
 
@@ -30,6 +31,7 @@ function toForm(p: FlatProduct | null, subs: string[]): Form {
     gallery: p?.gallery ?? [],
     compareAtPrice: p?.compareAtPrice ? String(p.compareAtPrice) : '',
     saleLabel: p?.saleLabel ?? '',
+    saleEndsAt: p?.saleEndsAt?.slice(0, 10) ?? '', // se guarda como "YYYY-MM-DDT23:59:59-03:00"
     published: p ? !p.hidden : true,
     featured: p?.featured ?? false,
   };
@@ -101,6 +103,7 @@ export function ProductEditor({
       gallery: form.gallery,
       compareAtPrice: form.compareAtPrice.trim() === '' ? null : Number(form.compareAtPrice),
       saleLabel: form.saleLabel.trim(),
+      saleEndsAt: form.saleEndsAt,
       _topKey: form.topKey,
       _subKey: form.topKey === 'MATES' ? form.subKey : undefined,
       hidden: !form.published,
@@ -207,6 +210,16 @@ export function ProductEditor({
             value={form.saleLabel}
             onChange={(e) => set('saleLabel', e.target.value)}
             disabled={form.compareAtPrice.trim() === ''}
+          />
+          <Input
+            label="Termina el"
+            hint="Opcional. Ese día a la noche vuelve solo al precio de antes."
+            type="date"
+            min={todayAR()}
+            value={form.saleEndsAt}
+            onChange={(e) => set('saleEndsAt', e.target.value)}
+            disabled={form.compareAtPrice.trim() === ''}
+            className="col-span-2"
           />
         </div>
 

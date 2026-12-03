@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { deleteProduct, deleteUnusedBlobs, getProduct, nextFeaturedRank, revalidateStore, updateProduct } from '@/lib/productsDb';
+import { deleteProduct, deleteUnusedBlobs, getProduct, nextFeaturedRank, productsCol, revalidateStore, updateProduct } from '@/lib/productsDb';
+import { saleEnded } from '@/lib/pure';
 import { fail, productFields, readJson, route } from '@/lib/validate';
 import { notifyRestock } from '@/lib/waitlistDb';
 
@@ -18,9 +19,15 @@ export const PATCH = route<Ctx>(async (req, { params }) => {
   }
 
   const unset: Parameters<typeof updateProduct>[2] = unsetSub ? ['_subKey'] : [];
-  if (unsetSale) unset.push('compareAtPrice', 'saleLabel');
-  // Oferta sin motivo: se borra el motivo viejo
+  if (unsetSale) unset.push('compareAtPrice', 'saleLabel', 'saleEndsAt');
+  // Oferta sin motivo / sin fecha de fin: se borran los viejos
   if (set.compareAtPrice !== undefined && !set.saleLabel) unset.push('saleLabel');
+  if (set.compareAtPrice !== undefined && !set.saleEndsAt) unset.push('saleEndsAt');
+  // Precio nuevo sobre una oferta vencida (edición rápida de la tabla): se limpian los restos para que no vuelva el precio tachado
+  if (set.price !== undefined && set.compareAtPrice === undefined && !unsetSale) {
+    const raw = await (await productsCol()).findOne({ id: params.id }, { projection: { _id: 0, saleEndsAt: 1 } });
+    if (saleEnded(raw?.saleEndsAt)) unset.push('compareAtPrice', 'saleLabel', 'saleEndsAt');
+  }
   if (set.featured === false) unset.push('featuredRank');
   // Recién destacado → queda último; si ya lo era (el editor manda featured siempre) no se toca el orden.
   if (set.featured === true && !(await getProduct(params.id))?.featured) set.featuredRank = await nextFeaturedRank();

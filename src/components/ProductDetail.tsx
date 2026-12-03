@@ -280,7 +280,7 @@ const ProductDetail = ({ product, categorySlug, categoryLabel, related, lowStock
               <span className={`text-3xl font-light ${sale ? 'text-[#B42318]' : 'text-[#1C1C1C]'}`}>{sale && <span className="sr-only">Ahora </span>}{formattedPrice}</span>
               {sale && (
                 <span className="text-xs px-3 py-1 rounded-full font-semibold uppercase tracking-wide bg-[#B42318] text-white">
-                  {sale.label} −{sale.pct}%
+                  {sale.label} −{sale.pct}%{sale.ends && ` · ${sale.ends}`}
                 </span>
               )}
               <span className={`text-xs px-3 py-1 rounded-full font-semibold uppercase tracking-wide ${!isOutOfStock ? 'bg-green-100 text-green-700' : 'bg-red-100 text-[#B42318]'}`}>

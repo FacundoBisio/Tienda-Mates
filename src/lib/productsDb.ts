@@ -3,7 +3,7 @@ import type { UpdateFilter } from 'mongodb';
 import { del } from '@vercel/blob';
 import { getDb } from './mongodb';
 import { HttpError, type TopKey } from './validate';
-import { MAX_FEATURED, cleanImagePath, isShowable } from './pure';
+import { MAX_FEATURED, cleanImagePath, isShowable, saleEnded } from './pure';
 import seedData from '@/data/productsData.json';
 import type { Product, ProductsData, Review } from '@/types';
 
@@ -18,10 +18,19 @@ export const isDupKey = (e: unknown) => (e as { code?: number })?.code === 11000
 
 // Docs viejos tienen price string (scripts/migrate-price.mjs) o rutas de imagen de Windows
 // (scripts/fix-image-paths.mjs): se normaliza al leer para que ningún componente reciba basura.
-export function normalize<T extends { price: unknown; image?: unknown }>(p: T): T & { price: number } {
+export function normalize<T extends { price: unknown; image?: unknown; compareAtPrice?: unknown; saleEndsAt?: unknown }>(p: T): T & { price: number } {
   const n = Number(p.price);
   const out = { ...p, price: Number.isFinite(n) ? n : 0 };
   if (typeof p.image === 'string') (out as { image?: string }).image = cleanImagePath(p.image);
+  // Oferta vencida: se vende al precio anterior. La DB queda igual hasta el próximo guardado (que ya manda estos valores).
+  if (typeof p.saleEndsAt === 'string' && saleEnded(p.saleEndsAt)) {
+    const before = Number(p.compareAtPrice);
+    if (before > out.price) out.price = before;
+    const o = out as Record<string, unknown>;
+    delete o.compareAtPrice;
+    delete o.saleLabel;
+    delete o.saleEndsAt;
+  }
   return out;
 }
 
@@ -176,7 +185,7 @@ export async function insertProduct(product: FlatProduct): Promise<void> {
 export async function updateProduct(
   id: string,
   set: Partial<FlatProduct>,
-  unset: ('_subKey' | 'featuredRank' | 'compareAtPrice' | 'saleLabel')[] = []
+  unset: ('_subKey' | 'featuredRank' | 'compareAtPrice' | 'saleLabel' | 'saleEndsAt')[] = []
 ): Promise<FlatProduct | null> {
   const update: UpdateFilter<FlatProduct> = {};
   if (Object.keys(set).length) update.$set = set;

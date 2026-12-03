@@ -42,7 +42,7 @@ export const POST = route(async (req) => {
 
   // Los ocultos se permiten: el dueño puede vender algo que no publica.
   const products = await (await productsCol())
-    .find({ id: { $in: lines.map((l) => l.id) } }, { projection: { _id: 0, id: 1, name: 1, price: 1, image: 1 } })
+    .find({ id: { $in: lines.map((l) => l.id) } }, { projection: { _id: 0, id: 1, name: 1, price: 1, image: 1, compareAtPrice: 1, saleEndsAt: 1 } })
     .toArray();
   const byId = new Map(products.map((p) => [p.id, normalize(p)]));
   const items: OrderItem[] = lines.map((l) => {

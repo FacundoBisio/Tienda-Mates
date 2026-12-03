@@ -7,6 +7,7 @@ import ProductCard from './ProductCard';
 import { CategoryIcon } from './Icons';
 import { useSheetDrag } from '@/hooks/useSheetDrag';
 import type { Product } from '@/types';
+import { saleInfo } from '@/lib/pure';
 
 const categoryMeta: Record<string, { key: string; label: string; desc: string }> = {
   mates: { key: 'MATES', label: 'Mates Artesanales', desc: 'Cada pieza es única, trabajada a mano con materiales de primera calidad.' },
@@ -32,6 +33,8 @@ const CategoryPage = ({ cat, products: all }: { cat: string; products: CatProduc
   const [sortBy, setSortBy] = useState('price-asc');
   const [minPrice, setMinPrice] = useState<number | ''>('');
   const [maxPrice, setMaxPrice] = useState<number | ''>('');
+  const [onlySale, setOnlySale] = useState(false);
+  const [onlyStock, setOnlyStock] = useState(false);
 
   const meta = categoryMeta[cat];
 
@@ -63,7 +66,11 @@ const CategoryPage = ({ cat, products: all }: { cat: string; products: CatProduc
 
   useEffect(() => {
     setSelectedSub(null);
+    setOnlySale(false);
+    setOnlyStock(false);
   }, [cat]);
+
+  const saleCount = useMemo(() => all.filter((p) => saleInfo(p) && p.stock > 0).length, [all]);
 
   const hasSubs = meta?.key === 'MATES';
   const subs = useMemo(
@@ -76,11 +83,14 @@ const CategoryPage = ({ cat, products: all }: { cat: string; products: CatProduc
     let list = selectedSub ? all.filter(p => (p._subKey || 'Otros') === selectedSub) : all;
     if (minPrice !== '') list = list.filter(p => p.price >= minPrice);
     if (maxPrice !== '') list = list.filter(p => p.price <= maxPrice);
+    if (onlySale) list = list.filter(p => saleInfo(p));
+    if (onlyStock || onlySale) list = list.filter(p => p.stock > 0);
     const sorted = [...list];
     if (sortBy === 'price-asc') sorted.sort((a, b) => a.price - b.price);
     if (sortBy === 'price-desc') sorted.sort((a, b) => b.price - a.price);
-    return sorted;
-  }, [all, selectedSub, sortBy, minPrice, maxPrice]);
+    // Agotados al final (sort estable: dentro de cada grupo se mantiene el orden por precio)
+    return sorted.sort((a, b) => Number(a.stock <= 0) - Number(b.stock <= 0));
+  }, [all, selectedSub, sortBy, minPrice, maxPrice, onlySale, onlyStock]);
 
   if (!meta) return null;
 
@@ -284,6 +294,23 @@ const CategoryPage = ({ cat, products: all }: { cat: string; products: CatProduc
           </div>
         </dialog>
 
+        {/* Filtros rápidos: siempre a la vista (también en mobile) */}
+        <div className="flex flex-wrap gap-2 mb-6" role="group" aria-label="Filtros rápidos">
+          {saleCount > 0 && (
+            <button type="button" onClick={() => setOnlySale((v) => !v)} aria-pressed={onlySale} className={`tap inline-flex items-center gap-1.5 h-10 px-4 rounded-full text-xs font-medium tracking-wide whitespace-nowrap transition-colors ${
+                onlySale ? 'bg-[#1C1C1C] text-white' : 'bg-white border border-[#E8E3DC] text-[#555] hover:border-[#4C674A]'
+              }`}>
+              <span className={`w-2 h-2 rounded-full ${onlySale ? 'bg-white' : 'bg-[#B42318]'}`} aria-hidden="true" />
+              En oferta <span className="tabular-nums opacity-70">({saleCount})</span>
+            </button>
+          )}
+          <button type="button" onClick={() => setOnlyStock((v) => !v)} aria-pressed={onlyStock} className={`tap inline-flex items-center gap-1.5 h-10 px-4 rounded-full text-xs font-medium tracking-wide whitespace-nowrap transition-colors ${
+                onlyStock ? 'bg-[#1C1C1C] text-white' : 'bg-white border border-[#E8E3DC] text-[#555] hover:border-[#4C674A]'
+              }`}>
+            Sólo con stock
+          </button>
+        </div>
+
         {products.length > 0 ? (
           <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6">
             {products.map((prod, idx) => (
@@ -295,7 +322,20 @@ const CategoryPage = ({ cat, products: all }: { cat: string; products: CatProduc
         ) : (
           <div className="text-center py-24 text-[#6B6A62]">
             <p className="text-4xl mb-4">🧉</p>
-            <p>No hay productos disponibles por el momento.</p>
+            {onlySale || onlyStock || minPrice !== '' || maxPrice !== '' ? (
+              <>
+                <p>No hay productos con estos filtros.</p>
+                <button
+                  type="button"
+                  onClick={() => { setOnlySale(false); setOnlyStock(false); setMinPrice(''); setMaxPrice(''); }}
+                  className="tap mt-4 min-h-[44px] px-5 rounded-full border border-[#E8E3DC] bg-white text-sm text-[#1C1C1C] hover:border-[#4C674A]"
+                >
+                  Quitar filtros
+                </button>
+              </>
+            ) : (
+              <p>No hay productos disponibles por el momento.</p>
+            )}
           </div>
         )}
 

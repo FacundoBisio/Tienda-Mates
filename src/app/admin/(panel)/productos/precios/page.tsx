@@ -8,6 +8,7 @@ import type { FlatProduct } from '@/lib/productsDb';
 import { api, notify } from '../../../_lib/api';
 import { CATEGORY_KEYS, CATEGORY_LABELS, MATES_SUBS, formatARS } from '../../../_lib/format';
 import { Button, ConfirmDialog, EmptyState, Input, PageHeader, Panel, Select, Skeleton, cn } from '../../../_components/ui';
+import { todayAR } from '@/lib/pure';
 
 type Change = { id: string; name: string; before: number; after: number };
 type ScopeType = 'category' | 'ids' | 'all';
@@ -72,6 +73,7 @@ function Precios() {
   const [subKey, setSubKey] = useState('');
   const [action, setAction] = useState<Action>(params?.get('accion') === 'oferta' ? 'offer' : 'price');
   const [label, setLabel] = useState('Liquidación');
+  const [endsAt, setEndsAt] = useState('');
   const [mode, setMode] = useState<Mode>('percent');
   const [sign, setSign] = useState<'up' | 'down'>('up');
   const [value, setValue] = useState('');
@@ -114,9 +116,9 @@ function Precios() {
       : scope === 'all' ? { type: 'ids', ids: products.map((p) => p.id) } // no hay scope "todo": mandamos todos los ids
       : { type: 'category', topKey, ...(topKey === 'MATES' && subKey ? { subKey } : {}) };
     if (action === 'clear') return JSON.stringify({ scope: scopeBody, action });
-    if (action === 'offer') return JSON.stringify({ scope: scopeBody, action, value: num, label: label.trim(), round });
+    if (action === 'offer') return JSON.stringify({ scope: scopeBody, action, value: num, label: label.trim(), round, ...(endsAt && { endsAt }) });
     return JSON.stringify({ scope: scopeBody, mode, value: signed, round });
-  }, [products, validValue, scope, idsParam, topKey, subKey, mode, signed, num, round, action, label]);
+  }, [products, validValue, scope, idsParam, topKey, subKey, mode, signed, num, round, action, label, endsAt]);
 
   useEffect(() => {
     const my = ++seq.current;
@@ -262,6 +264,16 @@ function Precios() {
                 value={label}
                 onChange={(e) => setLabel(e.target.value)}
                 hint="Ej.: Liquidación, Hot Sale, Día del Padre. El precio de antes se muestra tachado."
+              />
+            )}
+            {action === 'offer' && (
+              <Input
+                label="Termina el (opcional)"
+                type="date"
+                min={todayAR()}
+                value={endsAt}
+                onChange={(e) => setEndsAt(e.target.value)}
+                hint="Ese día a la noche los productos vuelven solos al precio de antes. En la tienda se ve “Hasta el …”."
               />
             )}
             {action === 'clear' && (

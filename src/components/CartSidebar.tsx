@@ -8,6 +8,7 @@ import { useCart } from '@/context/Cart';
 import { MateIcon } from './Icons';
 import { toast } from 'react-toastify';
 import { useSheetDrag } from '@/hooks/useSheetDrag';
+import type { Product } from '@/types';
 
 // Decisión del dueño: envío gratis desde este subtotal (coincide con la AnnouncementBar).
 const FREE_SHIPPING_FROM = 150_000;
@@ -25,6 +26,9 @@ const newOrderId = () => {
 
 const money = (n: number) => `$${n.toLocaleString('es-AR')}`;
 
+// "Completá tu mate": qué categoría le falta a un carrito que tiene un mate
+const COMPLEMENTS: Record<string, string> = { BOMBILLAS: 'Bombilla', YERBAS: 'Yerba' };
+
 const emptyLinks = [
   { slug: 'mates', label: 'Mates' },
   { slug: 'bombillas', label: 'Bombillas' },
@@ -32,7 +36,7 @@ const emptyLinks = [
 ];
 
 const CartSidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) => {
-  const { cartItems, removeFromCart, clearCart, updateQuantity } = useCart();
+  const { cartItems, removeFromCart, clearCart, updateQuantity, addToCart, allProducts } = useCart();
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -88,6 +92,24 @@ const CartSidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void
       body: JSON.stringify({ id: orderId, customer, items: cartItems.map((i) => ({ id: i.id, quantity: i.quantity })) }),
     }).catch(() => {});
   };
+
+  // Una sugerencia por categoría que falta (la destacada o la más barata con stock), sólo si hay un mate
+  const suggestions = React.useMemo(() => {
+    const byTop = new Map<string, Product[]>();
+    for (const [top, cat] of Object.entries(allProducts)) {
+      byTop.set(top, Array.isArray(cat) ? cat : Object.values(cat as Record<string, Product[]>).flat());
+    }
+    const inCart = new Set(cartItems.map((i) => i.id));
+    const has = (top: string) => (byTop.get(top) ?? []).some((p) => inCart.has(p.id));
+    if (!has('MATES')) return [];
+    return Object.keys(COMPLEMENTS).flatMap((top) => {
+      if (has(top)) return [];
+      const pick = (byTop.get(top) ?? [])
+        .filter((p) => p.stock > 0 && !p.hidden)
+        .sort((a, b) => Number(!!b.featured) - Number(!!a.featured) || a.price - b.price)[0];
+      return pick ? [{ top, product: pick }] : [];
+    });
+  }, [allProducts, cartItems]);
 
   const total = cartItems.reduce((acc, item) => acc + (Number(item.price) || 0) * item.quantity, 0);
   const units = cartItems.reduce((acc, item) => acc + item.quantity, 0);
@@ -364,6 +386,32 @@ const CartSidebar = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void
                   </li>
                 );
               })}
+              {suggestions.length > 0 && (
+                <li className="pt-2">
+                  <p className="px-1 pb-2 text-xs font-medium tracking-widest uppercase text-[#6B6A62]">Completá tu mate</p>
+                  <ul className="space-y-2">
+                    {suggestions.map(({ top, product }) => (
+                      <li key={product.id} className="flex items-center gap-3 p-2.5 bg-white/70 rounded-2xl border border-dashed border-[#D9D3C9]">
+                        <div className="w-12 h-12 rounded-lg overflow-hidden flex-shrink-0 bg-[#4C674A] relative">
+                          <Image src={product.image} alt="" fill sizes="48px" className="object-cover" />
+                        </div>
+                        <div className="flex-grow min-w-0">
+                          <p className="text-[11px] text-[#6B6A62]">{COMPLEMENTS[top]}</p>
+                          <p className="text-sm text-[#1C1C1C] leading-snug truncate">{product.name}</p>
+                          <p className="text-xs text-[#1C1C1C] tabular-nums">{money(Number(product.price))}</p>
+                        </div>
+                        <button
+                          onClick={() => addToCart(product)}
+                          aria-label={`Agregar ${product.name} al carrito`}
+                          className="tap min-h-[44px] px-3 rounded-full border border-[#4C674A] text-[#3C503A] text-xs font-medium hover:bg-[#EEF3ED] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#4C674A]"
+                        >
+                          + Agregar
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+              )}
             </ul>
 
             <div className="px-6 pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] bg-white border-t border-[#E8E3DC] shadow-[0_-8px_24px_-12px_rgba(28,28,28,0.12)]">

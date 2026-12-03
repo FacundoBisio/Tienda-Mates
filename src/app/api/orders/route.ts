@@ -41,7 +41,7 @@ export const POST = route(async (req) => {
   if (existing) return NextResponse.json({ order: existing }); // idempotente: doble tap / reintento
 
   const products = await (await productsCol())
-    .find({ id: { $in: [...qty.keys()] }, hidden: { $ne: true } }, { projection: { _id: 0, id: 1, name: 1, price: 1, image: 1 } })
+    .find({ id: { $in: [...qty.keys()] }, hidden: { $ne: true } }, { projection: { _id: 0, id: 1, name: 1, price: 1, image: 1, compareAtPrice: 1, saleEndsAt: 1 } })
     .toArray();
   const items: OrderItem[] = products.map((p) => ({
     productId: p.id,

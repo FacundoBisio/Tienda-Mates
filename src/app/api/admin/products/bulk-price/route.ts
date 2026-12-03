@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import type { AnyBulkWriteOperation, Filter } from 'mongodb';
 import { productsCol, revalidateStore, normalize, type FlatProduct } from '@/lib/productsDb';
 import { computeNewPrice, type PriceMode } from '@/lib/pure';
-import { fail, MAX_PRICE, num, oneOf, readJson, route, slugId, str, TOP_KEYS } from '@/lib/validate';
+import { fail, MAX_PRICE, num, oneOf, readJson, route, saleEndDay, slugId, str, TOP_KEYS } from '@/lib/validate';
 
 const ROUNDS = [0, 10, 100, 500, 1000];
 
@@ -33,6 +33,7 @@ export const POST = route(async (req) => {
   let value = 0;
   let round = 0;
   let label = '';
+  let endsAt = '';
   if (action !== 'clear') {
     if (!ROUNDS.includes(body.round as number)) fail(400, 'El redondeo tiene que ser 0, 10, 100, 500 o 1000');
     round = body.round as number;
@@ -43,10 +44,11 @@ export const POST = route(async (req) => {
   } else if (action === 'offer') {
     value = -num(body.value, 'El descuento', 1, 99);
     label = body.label ? str(body.label, 'El motivo de la oferta', 30) : '';
+    endsAt = body.endsAt ? saleEndDay(body.endsAt) : '';
   }
 
   const c = await productsCol();
-  const products = (await c.find(filter, { projection: { _id: 0, id: 1, name: 1, price: 1, compareAtPrice: 1 } }).toArray()).map(normalize);
+  const products = (await c.find(filter, { projection: { _id: 0, id: 1, name: 1, price: 1, compareAtPrice: 1, saleEndsAt: 1 } }).toArray()).map(normalize);
   if (!products.length) fail(404, 'No hay productos en esa selección');
 
   if (action !== 'price') {
@@ -63,10 +65,11 @@ export const POST = route(async (req) => {
           updateOne: {
             filter: { id: ch.id },
             update: action === 'clear'
-              ? { $set: { price: ch.after }, $unset: { compareAtPrice: '' as const, saleLabel: '' as const } }
-              : label
-                ? { $set: { price: ch.after, compareAtPrice: ch.original, saleLabel: label } }
-                : { $set: { price: ch.after, compareAtPrice: ch.original }, $unset: { saleLabel: '' as const } },
+              ? { $set: { price: ch.after }, $unset: { compareAtPrice: '' as const, saleLabel: '' as const, saleEndsAt: '' as const } }
+              : {
+                  $set: { price: ch.after, compareAtPrice: ch.original, ...(label && { saleLabel: label }), ...(endsAt && { saleEndsAt: endsAt }) },
+                  ...((!label || !endsAt) && { $unset: { ...(!label && { saleLabel: '' as const }), ...(!endsAt && { saleEndsAt: '' as const }) } }),
+                },
           },
         }));
       if (ops.length) await c.bulkWrite(ops, { ordered: false });
@@ -79,15 +82,19 @@ export const POST = route(async (req) => {
     const after = computeNewPrice(p.price, mode, value, round);
     if (after < 0) fail(400, `"${p.name}" quedaría con precio negativo (${after.toLocaleString('es-AR')}). Ajustá el valor.`);
     if (after > MAX_PRICE) fail(400, `"${p.name}" superaría el precio máximo permitido.`);
-    return { id: p.id, name: p.name, before: p.price, after };
+    return { id: p.id, name: p.name, before: p.price, after, noSale: !p.compareAtPrice };
   });
 
   if (body.apply) {
+    // Sin oferta vigente se limpian restos de una vencida (si no, el precio viejo tachado volvería a pisar al nuevo)
     const ops = changes
       .filter((ch) => ch.after !== ch.before)
-      .map((ch) => ({ updateOne: { filter: { id: ch.id }, update: { $set: { price: ch.after } } } }));
+      .map((ch): AnyBulkWriteOperation<FlatProduct> => ({ updateOne: { filter: { id: ch.id }, update: {
+        $set: { price: ch.after },
+        ...(ch.noSale && { $unset: { compareAtPrice: '' as const, saleLabel: '' as const, saleEndsAt: '' as const } }),
+      } } }));
     if (ops.length) await c.bulkWrite(ops, { ordered: false });
     revalidateStore();
   }
-  return NextResponse.json({ changes, applied: body.apply });
+  return NextResponse.json({ changes: changes.map(({ noSale: _, ...ch }) => ch), applied: body.apply });
 });

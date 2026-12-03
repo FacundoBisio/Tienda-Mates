@@ -94,11 +94,28 @@ export function parseCsvBool(v: string): boolean | null {
 }
 
 // Oferta visible sólo si el precio anterior es mayor al actual
-export function saleInfo(p: { price: number; compareAtPrice?: number; saleLabel?: string }) {
+export function saleInfo(p: { price: number; compareAtPrice?: number; saleLabel?: string; saleEndsAt?: string }) {
   const before = Number(p.compareAtPrice);
   const price = Number(p.price);
   if (!(before > price) || !(price >= 0)) return null;
-  return { before, pct: Math.round((1 - price / before) * 100), label: p.saleLabel || 'Oferta' };
+  return { before, pct: Math.round((1 - price / before) * 100), label: p.saleLabel || 'Oferta', ends: saleEndText(p.saleEndsAt) };
+}
+
+/** "YYYY-MM-DD" (día elegido en el admin) → fin de ese día en Argentina. */
+export const saleEndIso = (day: string) => `${day}T23:59:59-03:00`;
+
+/** Hoy en Argentina como "YYYY-MM-DD" (mínimo del selector de fecha). */
+export const todayAR = () => new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
+
+export const saleEnded = (iso: string | undefined, now = Date.now()) => !!iso && Date.parse(iso) < now;
+
+// "Hasta el dom 7/12": sólo la fecha (sin "hoy"/"mañana") para que el HTML cacheado no quede mintiendo
+const DAYS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+export function saleEndText(iso: string | undefined): string | null {
+  const t = iso ? Date.parse(iso) : NaN;
+  if (!Number.isFinite(t)) return null;
+  const d = new Date(t - 3 * 3600_000); // hora argentina (sin horario de verano)
+  return `Hasta el ${DAYS[d.getUTCDay()]} ${d.getUTCDate()}/${d.getUTCMonth() + 1}`;
 }
 
 export const MAX_GALLERY = 8; // fotos extra por producto

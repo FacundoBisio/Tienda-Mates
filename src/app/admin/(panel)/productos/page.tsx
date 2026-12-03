@@ -3,7 +3,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { ChevronLeft, ChevronRight, Eye, EyeOff, Package, Percent, Plus, Search, SearchX, Star, Tag, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Eye, EyeOff, Images, Package, Percent, Plus, Search, SearchX, Star, Tag, X } from 'lucide-react';
 import type { StoreSettings } from '@/types';
 import type { FlatProduct } from '@/lib/productsDb';
 import { api, notify, useSlashFocus } from '../../_lib/api';
@@ -265,6 +265,12 @@ function Productos() {
           >
             <Star className="w-4 h-4" aria-hidden /> Destacados
             {products && <span className="rounded-md bg-cream-100 px-1.5 text-[13px] text-muted">{products.filter((p) => p.featured).length}</span>}
+          </Link>
+          <Link
+            href="/admin/productos/fotos"
+            className="inline-flex h-11 items-center gap-2 rounded-lg border border-line bg-white px-4 text-sm font-medium text-ink transition-colors duration-150 hover:border-brand hover:bg-cream"
+          >
+            <Images className="w-4 h-4" aria-hidden /> Unificar fotos
           </Link>
           <Button variant="primary" onClick={() => setEditing(null)}>
             <Plus className="w-4 h-4" aria-hidden /> Nuevo producto

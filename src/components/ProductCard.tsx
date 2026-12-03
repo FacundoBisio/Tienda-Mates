@@ -90,6 +90,7 @@ const ProductCard = React.memo(({ product, priority = false }: { product: Produc
           </p>
           {isOutOfStock && <span className="text-[11px] text-[#B42318] font-medium">Agotado</span>}
         </div>
+        {sale?.ends && !isOutOfStock && <p className="mt-1 text-[11px] font-medium text-[#B42318]">{sale.ends}</p>}
 
         <button
           disabled={isOutOfStock}

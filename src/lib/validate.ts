@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import type { FlatProduct } from './productsDb';
 import type { OrderCustomer } from '@/types';
-import { MAX_GALLERY, cleanImagePath } from './pure';
+import { MAX_GALLERY, cleanImagePath, saleEndIso, saleEnded } from './pure';
 
 export const TOP_KEYS = ['MATES', 'TERMOS', 'YERBAS', 'BOMBILLAS', 'ACCESORIOS', 'COMBOS'] as const;
 export type TopKey = (typeof TOP_KEYS)[number];
@@ -97,6 +97,15 @@ export function galleryUrls(v: unknown): string[] {
   return v.map(imageUrl);
 }
 
+/** Día de fin de una oferta ("YYYY-MM-DD", hoy o después) → ISO del fin de ese día en Argentina. */
+export function saleEndDay(v: unknown): string {
+  if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) fail(400, 'La fecha de fin de la oferta no es válida');
+  const iso = saleEndIso(v);
+  if (!Number.isFinite(Date.parse(iso))) fail(400, 'La fecha de fin de la oferta no es válida');
+  if (saleEnded(iso)) fail(400, 'La fecha de fin de la oferta ya pasó');
+  return iso;
+}
+
 export type ProductSet = Partial<Omit<FlatProduct, 'reviews' | 'href'>>;
 
 // Valida los campos editables de un producto. partial=false exige los obligatorios (alta).
@@ -126,6 +135,7 @@ export function productFields(body: Record<string, unknown>, partial: boolean): 
       set.compareAtPrice = num(body.compareAtPrice, 'El precio anterior', 0, MAX_PRICE);
       if (set.price !== undefined && set.compareAtPrice <= set.price) fail(400, 'El precio anterior tiene que ser mayor al precio de oferta');
       if (has('saleLabel') && body.saleLabel) set.saleLabel = str(body.saleLabel, 'El motivo de la oferta', 30);
+      if (has('saleEndsAt') && body.saleEndsAt) set.saleEndsAt = saleEndDay(body.saleEndsAt);
     }
   }
 
