@@ -14,7 +14,8 @@ const csp = [
 
 // Admin: quitar fondo carga la librería desde jsDelivr y el modelo/wasm desde staticimgly.com (ver processImage.ts)
 const adminCsp = csp
-  .replace("script-src 'self'", "script-src 'self' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net")
+  // 'unsafe-eval': onnxruntime (dentro de la librería) arma funciones con new Function
+  .replace(/script-src 'self'[^;]*/, (m) => m.replace(" 'unsafe-eval'", '').replace("script-src 'self'", "script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net"))
   .replace("connect-src 'self'", "connect-src 'self' blob: data: https://cdn.jsdelivr.net https://staticimgly.com")
   + "; worker-src 'self' blob:";
 
