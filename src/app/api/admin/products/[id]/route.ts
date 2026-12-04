@@ -8,8 +8,8 @@ type Ctx = { params: { id: string } };
 
 export const PATCH = route<Ctx>(async (req, { params }) => {
   const body = await readJson(req);
-  const { set, unsetSub, unsetSale } = productFields(body, true);
-  if (!Object.keys(set).length && !unsetSub && !unsetSale) fail(400, 'No hay cambios para guardar');
+  const { set, unsetSub, unsetSale, unsetSource } = productFields(body, true);
+  if (!Object.keys(set).length && !unsetSub && !unsetSale && !unsetSource) fail(400, 'No hay cambios para guardar');
 
   // Subcategoría sola: sólo tiene sentido si el producto ya es un mate
   if (set._subKey && !set._topKey) {
@@ -20,6 +20,7 @@ export const PATCH = route<Ctx>(async (req, { params }) => {
 
   const unset: Parameters<typeof updateProduct>[2] = unsetSub ? ['_subKey'] : [];
   if (unsetSale) unset.push('compareAtPrice', 'saleLabel', 'saleEndsAt');
+  if (unsetSource) unset.push('imageSource');
   // Oferta sin motivo / sin fecha de fin: se borran los viejos
   if (set.compareAtPrice !== undefined && !set.saleLabel) unset.push('saleLabel');
   if (set.compareAtPrice !== undefined && !set.saleEndsAt) unset.push('saleEndsAt');
@@ -33,10 +34,11 @@ export const PATCH = route<Ctx>(async (req, { params }) => {
   if (set.featured === true && !(await getProduct(params.id))?.featured) set.featuredRank = await nextFeaturedRank();
 
   // Fotos que se reemplazan o quitan: se borran de Blob después de guardar
-  const before = set.image !== undefined || set.gallery !== undefined || set.stock !== undefined ? await getProduct(params.id) : null;
+  const photosChanged = set.image !== undefined || set.gallery !== undefined || set.imageSource !== undefined || unsetSource;
+  const before = photosChanged || set.stock !== undefined ? await getProduct(params.id) : null;
   const product = await updateProduct(params.id, set, unset);
   if (!product) fail(404, 'Producto no encontrado');
-  if (before && (set.image !== undefined || set.gallery !== undefined)) await deleteUnusedBlobs([before.image, ...(before.gallery ?? [])]);
+  if (before && photosChanged) await deleteUnusedBlobs([before.image, before.imageSource, ...(before.gallery ?? [])]);
   // Volvió a tener stock: aviso al dueño con la lista de "Avisame cuando vuelva"
   if (before && before.stock <= 0 && product.stock > 0) await notifyRestock(product);
   revalidateStore();
@@ -49,7 +51,7 @@ export const PUT = PATCH;
 export const DELETE = route<Ctx>(async (_req, { params }) => {
   const product = await getProduct(params.id);
   if (!product || !(await deleteProduct(params.id))) fail(404, 'Producto no encontrado');
-  await deleteUnusedBlobs([product.image, ...(product.gallery ?? [])]);
+  await deleteUnusedBlobs([product.image, product.imageSource, ...(product.gallery ?? [])]);
   revalidateStore();
   return NextResponse.json({ ok: true });
 });

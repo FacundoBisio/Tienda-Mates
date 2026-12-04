@@ -1,19 +1,22 @@
 'use client';
 
 // Pasa las fotos viejas (las de /images, anteriores al procesado automático) por el mismo proceso que las nuevas:
-// fondo, recorte, logo y .webp. Cada foto se guarda apenas sale y se puede deshacer una por una.
+// fondo, encuadre, logo y .webp. Las ya procesadas se pueden regenerar desde su original con otras opciones.
+// Cada foto se guarda apenas sale; las viejas se pueden deshacer una por una.
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, Undo2 } from 'lucide-react';
 import type { FlatProduct } from '@/lib/productsDb';
 import { api, notify } from '../../../_lib/api';
 import { Button, EmptyState, PageHeader, Panel, Skeleton } from '../../../_components/ui';
-import { PhotoOptions, STEP_LABEL, processAndUpload, usePhotoOpts } from '../_components/ImageDrop';
-import { Thumb, imageSrc } from '../_components/Thumb';
+import { PhotoOptions, STEP_LABEL, regenerateFrom, usePhotoOpts } from '../_components/ImageDrop';
+import { Thumb } from '../_components/Thumb';
 
 type Result = { before: string; after?: string; status: 'pendiente' | 'listo' | 'error' | 'deshecho'; error?: string };
 
 const isOld = (p: FlatProduct) => !!p.image && !p.image.includes('.blob.vercel-storage.com/');
+// Origen para procesar: el original guardado o, si es una foto vieja, la foto misma
+const sourceOf = (p: FlatProduct) => p.imageSource || (isOld(p) ? p.image : '');
 
 export default function FotosPage() {
   const [products, setProducts] = useState<FlatProduct[] | null>(null);
@@ -28,9 +31,8 @@ export default function FotosPage() {
   useEffect(() => {
     api<{ products: FlatProduct[] }>('/api/admin/products')
       .then(({ products }) => {
-        const old = products.filter(isOld);
-        setProducts(old);
-        setSelected(new Set(old.map((p) => p.id)));
+        setProducts(products.filter((p) => sourceOf(p)));
+        setSelected(new Set(products.filter((p) => isOld(p) && !p.imageSource).map((p) => p.id))); // las ya procesadas se eligen a mano
       })
       .catch((e: Error) => setLoadError(e.message));
   }, []);
@@ -43,7 +45,7 @@ export default function FotosPage() {
     return () => window.removeEventListener('beforeunload', warn);
   }, [running]);
 
-  const queue = (products ?? []).filter((p) => selected.has(p.id) && results[p.id]?.status !== 'listo');
+  const queue = (products ?? []).filter((p) => selected.has(p.id));
 
   async function run() {
     stopRef.current = false;
@@ -52,13 +54,13 @@ export default function FotosPage() {
       const label = `${i + 1} de ${queue.length}: ${p.name}`;
       try {
         setStatus(`${label} — bajando la foto…`);
-        const res = await fetch(imageSrc(p.image));
-        if (!res.ok) throw new Error(`No se pudo leer la foto (${res.status})`);
-        const blob = await res.blob();
-        const file = new File([blob], `${p.id}.${blob.type.split('/')[1] || 'jpg'}`, { type: blob.type });
-        const path = await processAndUpload(file, opts, { topKey: p._topKey, subKey: p._subKey, productName: p.name }, (s) => setStatus(`${label} — ${STEP_LABEL[s]}`));
-        await api(`/api/admin/products/${encodeURIComponent(p.id)}`, { method: 'PATCH', body: { image: path } });
-        setResults((r) => ({ ...r, [p.id]: { before: p.image, after: path, status: 'listo' } }));
+        const source = sourceOf(p);
+        const path = await regenerateFrom(source, opts, { topKey: p._topKey, subKey: p._subKey, productName: p.name }, (s) => setStatus(`${label} — ${STEP_LABEL[s]}`));
+        // La foto vieja queda guardada como original: se puede regenerar o deshacer
+        await api(`/api/admin/products/${encodeURIComponent(p.id)}`, { method: 'PATCH', body: { image: path, imageSource: source } });
+        setResults((r) => ({ ...r, [p.id]: { before: r[p.id]?.before ?? p.image, after: path, status: 'listo' } }));
+        setProducts((ps) => ps && ps.map((x) => (x.id === p.id ? { ...x, image: path, imageSource: source } : x)));
+        setSelected((s) => { const n = new Set(s); n.delete(p.id); return n; });
       } catch (e) {
         setResults((r) => ({ ...r, [p.id]: { before: p.image, status: 'error', error: e instanceof Error ? e.message : 'Falló' } }));
       }
@@ -72,8 +74,10 @@ export default function FotosPage() {
     if (!r?.after) return;
     try {
       // La foto nueva queda sin uso y el server la borra de Blob
-      await api(`/api/admin/products/${encodeURIComponent(p.id)}`, { method: 'PATCH', body: { image: r.before } });
+      const wasOld = !r.before.includes('.blob.vercel-storage.com/');
+      await api(`/api/admin/products/${encodeURIComponent(p.id)}`, { method: 'PATCH', body: { image: r.before, ...(wasOld && { imageSource: null }) } });
       setResults((x) => ({ ...x, [p.id]: { before: r.before, status: 'deshecho' } }));
+      setProducts((ps) => ps && ps.map((x) => (x.id === p.id ? { ...x, image: r.before, imageSource: wasOld ? undefined : x.imageSource } : x)));
     } catch (e) {
       notify.error(e);
     }
@@ -89,7 +93,7 @@ export default function FotosPage() {
       </Link>
       <PageHeader
         title="Unificar fotos"
-        description="Pasá las fotos viejas por el mismo proceso que las nuevas (fondo, recorte, logo y .webp) para que todo el catálogo se vea parejo. Cada una se guarda al terminar y se puede deshacer."
+        description="Pasá las fotos viejas por el mismo proceso que las nuevas, o regenerá las ya procesadas con otro fondo: siempre se parte de la foto original. Cada una se guarda al terminar."
       />
 
       <div className="space-y-4">
@@ -105,7 +109,7 @@ export default function FotosPage() {
             ) : (
               <>
                 <p className="min-w-0 flex-1 text-sm text-muted">
-                  {products ? `${products.length} producto(s) con foto vieja · ${selected.size} elegido(s)${done ? ` · ${done} listo(s)` : ''}` : 'Cargando…'}
+                  {products ? `${products.filter((p) => !p.imageSource).length} sin procesar · ${products.filter((p) => p.imageSource).length} para regenerar · ${selected.size} elegido(s)${done ? ` · ${done} listo(s)` : ''}` : 'Cargando…'}
                 </p>
                 {products && products.length > 0 && (
                   <Button size="sm" variant="ghost" onClick={() => setSelected(selected.size === products.length ? new Set() : new Set(products.map((p) => p.id)))}>
@@ -127,7 +131,7 @@ export default function FotosPage() {
           ) : !products ? (
             <div className="space-y-2 p-4" aria-busy><Skeleton className="h-16 w-full" /><Skeleton className="h-16 w-full" /></div>
           ) : products.length === 0 ? (
-            <EmptyState title="No quedan fotos viejas" body="Todas las fotos ya pasaron por el proceso nuevo." />
+            <EmptyState title="No hay fotos para procesar" body="Las fotos subidas antes de que se guardaran los originales no se pueden regenerar: volvé a subirlas desde el editor." />
           ) : (
             <ul className="divide-y divide-line">
               {products.map((p) => {
@@ -142,16 +146,24 @@ export default function FotosPage() {
                       onChange={() => toggle(p.id)}
                       aria-label={`Elegir ${p.name}`}
                     />
-                    <Thumb src={r?.status === 'deshecho' ? r.before : p.image} size={56} />
-                    {r?.after && <span aria-hidden className="text-muted">→</span>}
-                    {r?.after && <Thumb src={r.after} size={56} />}
+                    {r?.status === 'listo' ? (
+                      <>
+                        <Thumb src={r.before} size={56} />
+                        <span aria-hidden className="text-muted">→</span>
+                        <Thumb src={r.after} size={56} />
+                      </>
+                    ) : (
+                      <Thumb src={p.image} size={56} />
+                    )}
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium text-ink">{p.name}</p>
                       {r?.status === 'error' && <p className="text-[13px] text-danger">{r.error}</p>}
-                      {r?.status === 'listo' && <p className="text-[13px] text-success">Guardada</p>}
+                      {r?.status === 'listo' && <p className="text-[13px] text-success">Guardada · elegila de nuevo para regenerar con otro fondo</p>}
+                      {!r && p.imageSource && <p className="text-[13px] text-muted">Ya procesada · se puede regenerar</p>}
                       {r?.status === 'deshecho' && <p className="text-[13px] text-muted">Volvió a la foto anterior</p>}
                     </div>
-                    {r?.status === 'listo' && (
+                    {/* Sólo las viejas: una foto procesada que se reemplaza se borra de Blob */}
+                    {r?.status === 'listo' && !r.before.includes('.blob.vercel-storage.com/') && (
                       <Button size="sm" variant="ghost" disabled={running} onClick={() => undo(p)}>
                         <Undo2 className="w-4 h-4" aria-hidden /> Deshacer
                       </Button>

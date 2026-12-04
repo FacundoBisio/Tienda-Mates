@@ -78,6 +78,26 @@ function measureSubject(img: ImageBitmap) {
   };
 }
 
+/** Copia del original sin tocar (sin fondo nuevo, sin recorte ni logo), achicada a 1600 px: base para regenerar. */
+export async function sourceCopy(file: File): Promise<File> {
+  let img: ImageBitmap;
+  try {
+    img = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  } catch {
+    throw new Error('No se pudo leer la imagen. Si es HEIC (iPhone), exportala como JPG primero.');
+  }
+  const k = Math.min(1, MAX_SIDE / Math.max(img.width, img.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(img.width * k);
+  canvas.height = Math.round(img.height * k);
+  canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height);
+  img.close();
+  const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/webp', 0.9));
+  if (!blob) throw new Error('El navegador no pudo generar la imagen.');
+  const ext = blob.type === 'image/webp' ? 'webp' : 'png';
+  return new File([blob], `original.${ext}`, { type: blob.type });
+}
+
 export async function processImage(file: File, { bg, logo, fill = 0.8, frame = 'auto', onStep }: ProcessOptions): Promise<File> {
   let source: Blob = file;
   if (bg !== 'original') {

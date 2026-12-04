@@ -110,7 +110,7 @@ export type ProductSet = Partial<Omit<FlatProduct, 'reviews' | 'href'>>;
 
 // Valida los campos editables de un producto. partial=false exige los obligatorios (alta).
 // unsetSub=true cuando la categoría deja de ser MATES y hay que borrar _subKey.
-export function productFields(body: Record<string, unknown>, partial: boolean): { set: ProductSet; unsetSub: boolean; unsetSale: boolean } {
+export function productFields(body: Record<string, unknown>, partial: boolean): { set: ProductSet; unsetSub: boolean; unsetSale: boolean; unsetSource: boolean } {
   const set: ProductSet = {};
   const has = (k: string) => body[k] !== undefined;
 
@@ -120,6 +120,12 @@ export function productFields(body: Record<string, unknown>, partial: boolean): 
   if (has('description')) set.description = str(body.description, 'La descripción', 2000);
   if (!partial || has('image')) set.image = imageUrl(body.image);
   if (has('gallery')) set.gallery = galleryUrls(body.gallery);
+  // Original de la portada: null/"" = ya no hay (la portada se cambió a mano o se pasó una foto extra)
+  let unsetSource = false;
+  if (has('imageSource')) {
+    if (body.imageSource === null || body.imageSource === '') unsetSource = true;
+    else set.imageSource = imageUrl(body.imageSource);
+  }
   if (has('hidden')) set.hidden = bool(body.hidden, 'Oculto');
   if (has('featured')) set.featured = bool(body.featured, 'Destacado');
   if (!partial || has('_topKey')) set._topKey = oneOf(body._topKey, 'La categoría', TOP_KEYS);
@@ -145,7 +151,7 @@ export function productFields(body: Record<string, unknown>, partial: boolean): 
     delete set._subKey;
     unsetSub = true;
   }
-  return { set, unsetSub, unsetSale };
+  return { set, unsetSub, unsetSale, unsetSource };
 }
 
 const PHONE_RE = /^[0-9 +()-]*$/;

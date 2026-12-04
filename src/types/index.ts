@@ -18,6 +18,7 @@ export interface Product {
   price: number;         // en Mongo puede quedar string hasta correr scripts/migrate-price.mjs; productsDb normaliza al leer
   image: string;
   gallery?: string[];    // fotos extra (la portada es image)
+  imageSource?: string;  // portada sin procesar (sin fondo cambiado ni logo): para regenerarla con otras opciones
   href: string;
   description?: string;
   stock: number;

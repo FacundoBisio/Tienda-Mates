@@ -104,7 +104,7 @@ export const POST = route(async (req) => {
             ...(r.unsetSub || r.unsetSale ? {
               $unset: {
                 ...(r.unsetSub ? { _subKey: '' as const } : {}),
-                ...(r.unsetSale ? { compareAtPrice: '' as const, saleLabel: '' as const } : {}),
+                ...(r.unsetSale ? { compareAtPrice: '' as const, saleLabel: '' as const, saleEndsAt: '' as const } : {}),
               },
             } : {}),
           },

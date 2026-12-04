@@ -185,7 +185,7 @@ export async function insertProduct(product: FlatProduct): Promise<void> {
 export async function updateProduct(
   id: string,
   set: Partial<FlatProduct>,
-  unset: ('_subKey' | 'featuredRank' | 'compareAtPrice' | 'saleLabel' | 'saleEndsAt')[] = []
+  unset: ('_subKey' | 'featuredRank' | 'compareAtPrice' | 'saleLabel' | 'saleEndsAt' | 'imageSource')[] = []
 ): Promise<FlatProduct | null> {
   const update: UpdateFilter<FlatProduct> = {};
   if (Object.keys(set).length) update.$set = set;
@@ -204,11 +204,14 @@ export async function deleteUnusedBlobs(urls: (string | undefined)[]): Promise<v
   if (!candidates.length || !process.env.BLOB_READ_WRITE_TOKEN) return;
   try {
     const used = await (await productsCol())
-      .find({ $or: [{ image: { $in: candidates } }, { gallery: { $in: candidates } }] }, { projection: { _id: 0, image: 1, gallery: 1 } })
+      .find(
+        { $or: [{ image: { $in: candidates } }, { gallery: { $in: candidates } }, { imageSource: { $in: candidates } }] },
+        { projection: { _id: 0, image: 1, gallery: 1, imageSource: 1 } }
+      )
       .toArray();
     // Los pedidos guardan la foto de cada item: si un pedido la usa, no se borra
     const ordered = await (await getDb()).collection('orders').distinct('items.image', { 'items.image': { $in: candidates } });
-    const inUse = new Set([...used.flatMap((p) => [p.image, ...(p.gallery ?? [])]), ...ordered]);
+    const inUse = new Set([...used.flatMap((p) => [p.image, p.imageSource, ...(p.gallery ?? [])]), ...ordered]);
     const orphans = candidates.filter((u) => !inUse.has(u));
     if (orphans.length) await del(orphans);
   } catch (e) {

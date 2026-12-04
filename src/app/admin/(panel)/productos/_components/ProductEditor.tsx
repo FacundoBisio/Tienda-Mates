@@ -14,7 +14,7 @@ const ID_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 type Form = {
   name: string; id: string; topKey: string; subKey: string; price: string; stock: string;
-  description: string; image: string; gallery: string[]; compareAtPrice: string; saleLabel: string; saleEndsAt: string; published: boolean; featured: boolean;
+  description: string; image: string; imageSource: string; gallery: string[]; compareAtPrice: string; saleLabel: string; saleEndsAt: string; published: boolean; featured: boolean;
 };
 type Errors = Partial<Record<keyof Form, string>>;
 
@@ -28,6 +28,7 @@ function toForm(p: FlatProduct | null, subs: string[]): Form {
     stock: p ? String(p.stock) : '',
     description: p?.description ?? '',
     image: p?.image ?? '',
+    imageSource: p?.imageSource ?? '',
     gallery: p?.gallery ?? [],
     compareAtPrice: p?.compareAtPrice ? String(p.compareAtPrice) : '',
     saleLabel: p?.saleLabel ?? '',
@@ -100,6 +101,7 @@ export function ProductEditor({
       stock: Number(form.stock),
       description: form.description.trim(),
       image: form.image.trim(),
+      imageSource: form.imageSource || null,
       gallery: form.gallery,
       compareAtPrice: form.compareAtPrice.trim() === '' ? null : Number(form.compareAtPrice),
       saleLabel: form.saleLabel.trim(),
@@ -240,7 +242,8 @@ export function ProductEditor({
 
         <ImageDrop
           value={form.image}
-          onChange={(v) => set('image', v)}
+          source={form.imageSource}
+          onChange={(v, source) => { set('image', v); set('imageSource', source ?? ''); }}
           onBusyChange={setCoverBusy}
           topKey={form.topKey}
           subKey={form.topKey === 'MATES' ? form.subKey : undefined}
@@ -255,6 +258,7 @@ export function ProductEditor({
           onMakeCover={(src) => setForm((f) => ({
             ...f,
             image: src,
+            imageSource: '', // el original guardado era de la portada anterior
             // la portada anterior pasa al lugar de la elegida
             gallery: f.image ? f.gallery.map((g) => (g === src ? f.image : g)) : f.gallery.filter((g) => g !== src),
           }))}

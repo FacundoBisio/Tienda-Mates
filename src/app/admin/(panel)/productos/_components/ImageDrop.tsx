@@ -2,10 +2,10 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
-import { ImagePlus, Loader2, RefreshCw, Trash2 } from 'lucide-react';
+import { ImagePlus, Loader2, RefreshCw, Sparkles, Trash2 } from 'lucide-react';
 import { api, notify } from '@/app/admin/_lib/api';
 import { Button, cn, Input } from '@/app/admin/_components/ui';
-import { processImage, type ProcessOptions } from '@/app/admin/_lib/processImage';
+import { processImage, sourceCopy, type ProcessOptions } from '@/app/admin/_lib/processImage';
 import { imageSrc } from './Thumb';
 
 export const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -28,16 +28,39 @@ export function checkFile(file: File): string | null {
 }
 
 /** Procesa (fondo + logo + webp) y sube. Devuelve la ruta guardada. */
+async function uploadFile(file: File, meta: UploadMeta, nameSuffix = ''): Promise<string> {
+  const fd = new FormData();
+  fd.append('file', file);
+  fd.append('topKey', meta.topKey);
+  if (meta.subKey) fd.append('subKey', meta.subKey);
+  const name = meta.productName.trim();
+  if (name) fd.append('productName', name + nameSuffix);
+  const { path } = await api<{ path: string }>('/api/admin/upload', { method: 'POST', body: fd });
+  return path;
+}
+
 export async function processAndUpload(file: File, opts: PhotoOpts, meta: UploadMeta, onStep: (s: Step) => void): Promise<string> {
   const out = await processImage(file, { ...opts, onStep });
   onStep('subiendo');
-  const fd = new FormData();
-  fd.append('file', out);
-  fd.append('topKey', meta.topKey);
-  if (meta.subKey) fd.append('subKey', meta.subKey);
-  if (meta.productName.trim()) fd.append('productName', meta.productName.trim());
-  const { path } = await api<{ path: string }>('/api/admin/upload', { method: 'POST', body: fd });
-  return path;
+  return uploadFile(out, meta);
+}
+
+/** Sube la copia sin procesar (para regenerar después). Si falla, se sigue sin ella. */
+export async function uploadSource(file: File, meta: UploadMeta): Promise<string | undefined> {
+  try {
+    return await uploadFile(await sourceCopy(file), meta, ' original');
+  } catch (e) {
+    console.warn('[fotos] no se pudo guardar el original', e);
+    return undefined;
+  }
+}
+
+/** Vuelve a procesar el original guardado con las opciones actuales (otro fondo, encuadre o logo). */
+export async function regenerateFrom(source: string, opts: PhotoOpts, meta: UploadMeta, onStep: (s: Step) => void): Promise<string> {
+  const res = await fetch(imageSrc(source));
+  if (!res.ok) throw new Error(`No se pudo leer la foto original (${res.status})`);
+  const blob = await res.blob();
+  return processAndUpload(new File([blob], 'original.webp', { type: blob.type }), opts, meta, onStep);
 }
 
 const BG_OPTIONS = [
@@ -144,11 +167,12 @@ export function PhotoOptions({ value, onChange }: { value: PhotoOpts; onChange: 
 
 /** Imagen del producto: arrastrar, elegir archivo o pegar URL/ruta. Sube al instante con preview local. */
 export function ImageDrop({
-  value, onChange, onBusyChange, topKey, subKey, productName, error, opts,
+  value, source, onChange, onBusyChange, topKey, subKey, productName, error, opts,
 }: {
   opts: PhotoOpts;
   value: string;
-  onChange: (path: string) => void;
+  source?: string; // original sin procesar de la portada actual (si hay, se puede regenerar)
+  onChange: (path: string, source?: string) => void;
   onBusyChange: (busy: boolean) => void;
   topKey: string;
   subKey?: string;
@@ -174,12 +198,30 @@ export function ImageDrop({
     setStep('optimizando');
     onBusyChange(true);
     try {
-      const path = await processAndUpload(file, opts, { topKey, subKey, productName }, setStep);
+      const meta = { topKey, subKey, productName };
+      const src = uploadSource(file, meta); // en paralelo con el procesado
+      const path = await processAndUpload(file, opts, meta, setStep);
       setPreview(null);
-      onChange(path);
+      onChange(path, await src);
     } catch (e) {
       setPreview(null);
       setLocalError(e instanceof Error ? e.message : 'No se pudo subir la imagen.');
+      notify.error(e);
+    } finally {
+      setStep(null);
+      onBusyChange(false);
+    }
+  }
+
+  async function regenerate() {
+    if (!source) return;
+    setLocalError('');
+    setStep('optimizando');
+    onBusyChange(true);
+    try {
+      onChange(await regenerateFrom(source, opts, { topKey, subKey, productName }, setStep), source);
+    } catch (e) {
+      setLocalError(e instanceof Error ? e.message : 'No se pudo regenerar la foto.');
       notify.error(e);
     } finally {
       setStep(null);
@@ -219,6 +261,11 @@ export function ImageDrop({
           </div>
           <div className="flex flex-col gap-2">
             <p className="text-[13px] text-muted" aria-live="polite">{step ? STEP_LABEL[step] : 'Imagen lista'}</p>
+            {source && (
+              <Button size="sm" onClick={regenerate} disabled={uploading} title="Vuelve a procesar la foto original con el fondo, encuadre y logo elegidos arriba">
+                <Sparkles className="w-4 h-4" aria-hidden /> Regenerar con otro fondo
+              </Button>
+            )}
             <Button size="sm" onClick={() => fileRef.current?.click()} disabled={uploading}>
               <RefreshCw className="w-4 h-4" aria-hidden /> Reemplazar
             </Button>

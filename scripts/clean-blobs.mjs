@@ -44,9 +44,9 @@ let used;
 try {
   await client.connect();
   const db = client.db('ffmates');
-  const products = await db.collection('products').find({}, { projection: { _id: 0, image: 1, gallery: 1 } }).toArray();
+  const products = await db.collection('products').find({}, { projection: { _id: 0, image: 1, gallery: 1, imageSource: 1 } }).toArray();
   const ordered = await db.collection('orders').distinct('items.image');
-  used = new Set([...products.flatMap((p) => [p.image, ...(p.gallery ?? [])]), ...ordered].filter(Boolean));
+  used = new Set([...products.flatMap((p) => [p.image, p.imageSource, ...(p.gallery ?? [])]), ...ordered].filter(Boolean));
 } finally {
   await client.close();
 }
