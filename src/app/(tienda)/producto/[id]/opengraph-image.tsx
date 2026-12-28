@@ -9,8 +9,8 @@ export const contentType = 'image/png';
 
 const SITE_URL = 'https://tienda-mates.vercel.app';
 
-export default async function OG({ params }: { params: { id: string } }) {
-  const product = await getStoreProduct(params.id);
+export default async function OG({ params }: { params: Promise<{ id: string }> }) {
+  const product = await getStoreProduct((await params).id);
 
   const name = product?.name ?? 'FFMATES';
   const price = product?.price ? `$${product.price.toLocaleString('es-AR', { maximumFractionDigits: 0 })}` : '';
@@ -53,7 +53,7 @@ export default async function OG({ params }: { params: { id: string } }) {
                 color: 'rgba(255,255,255,0.55)',
               }}
             >
-              FFMATES · {category}
+              {`FFMATES · ${category}`}
             </div>
             <div
               style={{

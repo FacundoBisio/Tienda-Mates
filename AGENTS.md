@@ -1,4 +1,20 @@
-# Reglas para Codex — Ahorra Tokens
+# FF.Mates
+
+Tienda de mates (Next 16, React 19, MongoDB Atlas, Vercel Blob, Upstash). Catálogo, carrito, pedidos y panel en `/admin`.
+
+## Verificación
+
+`npm run lint && npm run typecheck && npm test && npm run build`. Los tests (`src/lib/*.test.ts`) cubren stock, precios, sesión y validaciones; las rutas de la API todavía no tienen.
+
+## Reglas del proyecto
+
+- Sin `MONGODB_URI` la tienda lee `src/data/productsData.json` y el panel no guarda.
+- `/admin` y `/api/admin` se protegen en `src/proxy.ts`.
+- Después de cambiar productos o stock desde la API, llamar a `revalidateStore()`.
+- Variables de entorno: ver `.env.example`. No probar contra la base de producción.
+- No commitear ni pushear sin que se pida. Sin atribuciones de asistentes en commits.
+
+## Forma de trabajo
 
 ## 1. No programar sin contexto
 - ANTES de escribir codigo: lee los archivos relevantes, revisa git log, entiende la arquitectura.

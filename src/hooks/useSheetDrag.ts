@@ -6,7 +6,7 @@ import { useRef, type PointerEvent, type RefObject } from 'react';
  * y las clases de abierto/cerrado del sheet animan desde donde quedó: cierra si bajó > 30% de su
  * altura o si soltó rápido hacia abajo; si no, vuelve con su ease-out de entrada.
  */
-export function useSheetDrag(sheetRef: RefObject<HTMLElement>, onDismiss: () => void) {
+export function useSheetDrag(sheetRef: RefObject<HTMLElement | null>, onDismiss: () => void) {
   const drag = useRef<{ startY: number; y: number; t: number; v: number } | null>(null);
 
   const end = (cancelled: boolean) => {

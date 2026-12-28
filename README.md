@@ -1,6 +1,6 @@
 # FFMATES — Tienda de Mates Artesanales
 
-E-commerce full-stack de mates artesanales, termos, bombillas y yerbas. Construido con Next.js 15 (App Router), TypeScript, Tailwind y MongoDB Atlas. En producción en **[tienda-mates.vercel.app](https://tienda-mates.vercel.app/)**.
+E-commerce full-stack de mates artesanales, termos, bombillas y yerbas. Construido con Next.js 16 (App Router), TypeScript, Tailwind y MongoDB Atlas. En producción en **[tienda-mates.vercel.app](https://tienda-mates.vercel.app/)**.
 
 <!-- SCREENSHOT: Home / Hero -->
 ![Home](docs/screenshots/01-home.png)
@@ -19,7 +19,7 @@ E-commerce full-stack de mates artesanales, termos, bombillas y yerbas. Construi
 - Newsletter vía EmailJS.
 
 ### Panel de administración (`/admin`)
-- Login con JWT en cookie `httpOnly` + middleware que protege `/admin/**` y `/api/admin/**`.
+- Login con JWT en cookie `httpOnly` + `proxy.ts` que protege `/admin/**` y `/api/admin/**`.
 - CRUD de productos (crear, editar, borrar, cambiar stock y precio).
 - Subida de imágenes.
 - Listado y detalle de órdenes.
@@ -49,11 +49,11 @@ E-commerce full-stack de mates artesanales, termos, bombillas y yerbas. Construi
 
 | Capa | Tecnología |
 |------|-----------|
-| Framework | Next.js 15 (App Router, Server Components) |
+| Framework | Next.js 16 (App Router, Server Components) |
 | Lenguaje | TypeScript |
 | Estilos | Tailwind CSS 3 |
 | Base de datos | MongoDB Atlas |
-| Auth | JWT en cookie httpOnly + middleware |
+| Auth | JWT en cookie httpOnly + `src/proxy.ts` |
 | Email | EmailJS |
 | Iconos | lucide-react |
 | Notificaciones | react-toastify |
@@ -66,7 +66,7 @@ E-commerce full-stack de mates artesanales, termos, bombillas y yerbas. Construi
 ```
 src/
 ├── app/
-│   ├── admin/              # Panel admin (protegido por middleware)
+│   ├── admin/              # Panel admin (protegido por proxy.ts)
 │   ├── api/                # Route handlers (products, orders, auth)
 │   ├── buscar/             # Buscador
 │   ├── categoria/[slug]/   # Páginas de categoría
@@ -80,7 +80,7 @@ src/
 ├── context/Cart.tsx        # Estado global del carrito
 ├── hooks/                  # useCart, useWishlist
 ├── lib/                    # mongodb, auth, productsDb, ordersDb
-├── middleware.ts           # Guard de /admin y /api/admin
+├── proxy.ts                # Guard de /admin y /api/admin
 └── types/index.ts
 ```
 
@@ -89,7 +89,7 @@ src/
 ## Setup local
 
 ### Requisitos
-- Node.js 18+
+- Node.js 22
 - Cuenta en MongoDB Atlas (o instancia local)
 
 ### Variables de entorno
@@ -97,9 +97,8 @@ Crear `.env.local` en la raíz:
 
 ```env
 MONGODB_URI=mongodb+srv://usuario:pass@cluster.mongodb.net/tienda-mates
-JWT_SECRET=tu-secret-largo-y-random
-ADMIN_USER=admin
-ADMIN_PASSWORD_HASH=$2b$10$...        # bcrypt hash
+ADMIN_SECRET=tu-secret-largo-y-random
+ADMIN_PASSWORD=tu-contraseña-larga
 NEXT_PUBLIC_EMAILJS_SERVICE_ID=...
 NEXT_PUBLIC_EMAILJS_TEMPLATE_ID=...
 NEXT_PUBLIC_EMAILJS_PUBLIC_KEY=...

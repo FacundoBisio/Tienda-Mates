@@ -3,8 +3,9 @@ import { getProduct, insertProduct, revalidateStore, type FlatProduct } from '@/
 import { copyId } from '@/lib/pure';
 import { fail, HttpError, route } from '@/lib/validate';
 
-export const POST = route<{ params: { id: string } }>(async (_req, { params }) => {
-  const source = await getProduct(params.id);
+export const POST = route<{ params: Promise<{ id: string }> }>(async (_req, { params }) => {
+  const { id } = await params;
+  const source = await getProduct(id);
   if (!source) fail(404, 'Producto no encontrado');
 
   const { reviews: _omit, ...rest } = source; // la copia no hereda reseñas

@@ -114,7 +114,7 @@ const ProductDetail = ({ product, categorySlug, categoryLabel, related, lowStock
   };
   // Mismo feedback "Agregado ✓" que ProductCard
   const [added, setAdded] = useState(false);
-  const addedTimer = useRef<ReturnType<typeof setTimeout>>();
+  const addedTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(addedTimer.current), []);
 
   const handleAdd = () => {

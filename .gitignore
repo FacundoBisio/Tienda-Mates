@@ -5,3 +5,4 @@ tsconfig.tsbuildinfo
 .claude/
 .vercel
 .env*
+next-env.d.ts

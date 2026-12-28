@@ -5,7 +5,8 @@ import { stockAction } from '@/lib/pure';
 import { bool, fail, oneOf, orderCustomer, readJson, route, str } from '@/lib/validate';
 import type { Order } from '@/types';
 
-export const PATCH = route<{ params: { id: string } }>(async (req, { params }) => {
+export const PATCH = route<{ params: Promise<{ id: string }> }>(async (req, { params }) => {
+  const { id } = await params;
   const body = await readJson(req);
   const status = body.status === undefined ? undefined : oneOf(body.status, 'El estado', ORDER_STATUSES);
   const note = body.note === undefined ? undefined : str(body.note, 'La nota', 1000);
@@ -15,7 +16,7 @@ export const PATCH = route<{ params: { id: string } }>(async (req, { params }) =
   if (status === undefined && note === undefined && customer === undefined) fail(400, 'No hay cambios para guardar');
 
   const orders = await ordersCol();
-  const order = await orders.findOne({ id: params.id });
+  const order = await orders.findOne({ id: id });
   if (!order) fail(404, 'Pedido no encontrado');
 
   let stockChanged = false;
@@ -50,10 +51,11 @@ export const PATCH = route<{ params: { id: string } }>(async (req, { params }) =
 });
 
 // ?restock=1 devuelve al stock lo que el pedido había descontado antes de borrarlo
-export const DELETE = route<{ params: { id: string } }>(async (req, { params }) => {
+export const DELETE = route<{ params: Promise<{ id: string }> }>(async (req, { params }) => {
+  const { id } = await params;
   const restock = req.nextUrl.searchParams.get('restock') === '1';
   const orders = await ordersCol();
-  const order = await orders.findOneAndDelete({ id: params.id });
+  const order = await orders.findOneAndDelete({ id: id });
   if (!order) fail(404, 'Pedido no encontrado');
   if (restock && order.stockApplied) {
     await returnStock(order.items);

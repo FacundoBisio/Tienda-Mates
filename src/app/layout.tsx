@@ -61,7 +61,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es" className={`${dmSerif.variable} ${dmSans.variable}`} suppressHydrationWarning>
+    <html lang="es" data-scroll-behavior="smooth" className={`${dmSerif.variable} ${dmSans.variable}`} suppressHydrationWarning>
       <body>
         {children}
         <ViewTransitions />

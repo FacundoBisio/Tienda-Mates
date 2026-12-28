@@ -25,7 +25,7 @@ const getSafeImageUrl = (path: string) => {
 const ProductCard = React.memo(({ product, priority = false }: { product: Product; priority?: boolean }) => {
   const { addToCart } = useCart();
   const [added, setAdded] = useState(false);
-  const addedTimer = useRef<ReturnType<typeof setTimeout>>();
+  const addedTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(addedTimer.current), []);
 
   const handleAdd = useCallback((e: React.MouseEvent) => {

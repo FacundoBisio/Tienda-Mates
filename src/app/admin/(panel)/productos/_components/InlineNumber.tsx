@@ -23,7 +23,7 @@ export function InlineNumber({
   const [msg, setMsg] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
   const skipBlur = useRef(false);
-  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   // Si el valor cambia desde afuera (rollback, acción masiva) y no se está editando, reflejarlo.
   useEffect(() => {

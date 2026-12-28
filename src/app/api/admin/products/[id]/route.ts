@@ -4,16 +4,17 @@ import { saleEnded } from '@/lib/pure';
 import { fail, productFields, readJson, route } from '@/lib/validate';
 import { notifyRestock } from '@/lib/waitlistDb';
 
-type Ctx = { params: { id: string } };
+type Ctx = { params: Promise<{ id: string }> };
 
 export const PATCH = route<Ctx>(async (req, { params }) => {
+  const { id } = await params;
   const body = await readJson(req);
   const { set, unsetSub, unsetSale, unsetSource } = productFields(body, true);
   if (!Object.keys(set).length && !unsetSub && !unsetSale && !unsetSource) fail(400, 'No hay cambios para guardar');
 
   // Subcategoría sola: sólo tiene sentido si el producto ya es un mate
   if (set._subKey && !set._topKey) {
-    const current = await getProduct(params.id);
+    const current = await getProduct(id);
     if (!current) fail(404, 'Producto no encontrado');
     if (current._topKey !== 'MATES') fail(400, 'Sólo los mates tienen subcategoría');
   }
@@ -26,17 +27,17 @@ export const PATCH = route<Ctx>(async (req, { params }) => {
   if (set.compareAtPrice !== undefined && !set.saleEndsAt) unset.push('saleEndsAt');
   // Precio nuevo sobre una oferta vencida (edición rápida de la tabla): se limpian los restos para que no vuelva el precio tachado
   if (set.price !== undefined && set.compareAtPrice === undefined && !unsetSale) {
-    const raw = await (await productsCol()).findOne({ id: params.id }, { projection: { _id: 0, saleEndsAt: 1 } });
+    const raw = await (await productsCol()).findOne({ id }, { projection: { _id: 0, saleEndsAt: 1 } });
     if (saleEnded(raw?.saleEndsAt)) unset.push('compareAtPrice', 'saleLabel', 'saleEndsAt');
   }
   if (set.featured === false) unset.push('featuredRank');
   // Recién destacado → queda último; si ya lo era (el editor manda featured siempre) no se toca el orden.
-  if (set.featured === true && !(await getProduct(params.id))?.featured) set.featuredRank = await nextFeaturedRank();
+  if (set.featured === true && !(await getProduct(id))?.featured) set.featuredRank = await nextFeaturedRank();
 
   // Fotos que se reemplazan o quitan: se borran de Blob después de guardar
   const photosChanged = set.image !== undefined || set.gallery !== undefined || set.imageSource !== undefined || unsetSource;
-  const before = photosChanged || set.stock !== undefined ? await getProduct(params.id) : null;
-  const product = await updateProduct(params.id, set, unset);
+  const before = photosChanged || set.stock !== undefined ? await getProduct(id) : null;
+  const product = await updateProduct(id, set, unset);
   if (!product) fail(404, 'Producto no encontrado');
   if (before && photosChanged) await deleteUnusedBlobs([before.image, before.imageSource, ...(before.gallery ?? [])]);
   // Volvió a tener stock: aviso al dueño con la lista de "Avisame cuando vuelva"
@@ -49,8 +50,9 @@ export const PATCH = route<Ctx>(async (req, { params }) => {
 export const PUT = PATCH;
 
 export const DELETE = route<Ctx>(async (_req, { params }) => {
-  const product = await getProduct(params.id);
-  if (!product || !(await deleteProduct(params.id))) fail(404, 'Producto no encontrado');
+  const { id } = await params;
+  const product = await getProduct(id);
+  if (!product || !(await deleteProduct(id))) fail(404, 'Producto no encontrado');
   await deleteUnusedBlobs([product.image, product.imageSource, ...(product.gallery ?? [])]);
   revalidateStore();
   return NextResponse.json({ ok: true });
